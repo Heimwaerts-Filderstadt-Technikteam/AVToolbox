@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.0">
+<meta name="version" content="2.1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.0</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.1</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -1710,11 +1710,12 @@ app({id:'layouts',title:'Layouts (ATEM SuperSource)',sub:'SuperSource-Layouts pe
     root.innerHTML=`<div class="split-wide">
       <div><div class="stage" id="stage"></div>
         <div class="card mt"><h2>Vorlagen</h2><p class="sub">Startpunkt wählen, dann anpassen</p><div class="mini-presets">${Object.keys(SS_PRESETS).map(p=>`<button data-p="${p}">${presetSvg(p)}${p}</button>`).join('')}</div></div>
-        <div class="card mt"><div class="card-title"><h2>ATEM-Makro</h2><div class="btns"><button class="btn sm" id="cp">${ICON.copy} Kopieren</button><button class="btn sm" id="png">${ICON.dl} PNG-Vorlage</button><button class="btn sm primary" id="dl">${ICON.dl} XML</button></div></div>
-          <div class="grid g3 mb"><div class="field"><label>Makro-Name</label><input type="text" id="name" value="${esc(st.name)}"></div><div class="field"><label>Makro-Slot</label><input type="number" id="macro" min="1" max="100" value="${st.macro+1}"></div>
-          <div class="field"><label>Modell</label><select id="model">${opts([['v1','ATEM mit 1 SuperSource (2 M/E, Ext., TVS HD8…)'],['v2','ATEM Constellation (SuperSource V2)']],st.model)}</select></div></div>
+        <div class="card mt"><div class="card-title"><h2>ATEM-Makro</h2><div class="btns"><button class="btn sm" id="cp">${ICON.copy} Makro kopieren</button><button class="btn sm" id="png">${ICON.dl} PNG-Vorlage</button><button class="btn sm" id="dl">${ICON.dl} Einzeldatei</button><label class="btn sm primary" style="cursor:pointer">${ICON.plus} In ATEM-Datei einbauen<input type="file" id="merge" accept=".xml,application/xml,text/xml" hidden></label></div></div>
+          <div class="grid g2 mb"><div class="field"><label>Makro-Name</label><input type="text" id="name" value="${esc(st.name)}"></div><div class="field"><label>Makro-Slot</label><input type="number" id="macro" min="1" max="100" value="${st.macro+1}"></div>
+          <div class="field"><label>SuperSource-Typ</label><select id="model">${opts([['v1','SuperSource (2 M/E, 4 M/E, TVS HD8 …)'],['v2','SuperSource V2 (Mini Extreme, SDI Extreme, Constellation)']],st.model)}</select></div>
+          <div class="field"><label>Produktname (nur Einzeldatei)</label><input type="text" id="product" value="${esc(st.product||'ATEM Television Studio HD8')}" title="Muss dem Modellnamen in einer aus deinem ATEM exportierten Datei entsprechen"></div></div>
           <div class="code" id="code" style="max-height:260px"></div>
-          <p class="hint mt">Import: ATEM Software Control → Datei → „Wiederherstellen“ (nur Makros auswählen) bzw. Makro-Pool. SuperSource-Koordinaten: X −48…48, Y −27…27, Größe 0,07…1, Crop oben/unten 0…18, links/rechts 0…32.</p></div></div>
+          <div class="hint mt" style="line-height:1.6"><b>Empfohlener Weg (zuverlässig):</b> 1. In ATEM Software Control <i>Datei → Speichern unter</i>, nur „Macro Pool“ anhaken (am ATEM sollte schon mindestens ein Makro existieren). 2. Hier „In ATEM-Datei einbauen“ und die gespeicherte Datei wählen – Modell und SuperSource-Typ werden automatisch erkannt. 3. Die heruntergeladene Datei über <i>Datei → Wiederherstellen</i> laden.<br>Alternativ „Makro kopieren“ und den Block in der exportierten Datei vor <code>&lt;/MacroPool&gt;</code> einfügen.<br>SuperSource-Koordinaten: X −48…48, Y −27…27, Größe 0,07…1, Crop oben/unten 0…18, links/rechts 0…32.</div></div></div>
       <div class="card" style="position:sticky;top:84px"><h2>Box bearbeiten</h2><p class="sub">Ziehen im Bild verschiebt, Mausrad skaliert</p>
         <div class="box-tabs" id="tabs"></div><div id="boxForm"></div></div>
     </div>`;
@@ -1733,20 +1734,21 @@ app({id:'layouts',title:'Layouts (ATEM SuperSource)',sub:'SuperSource-Layouts pe
       <div class="grid g2">${[['ct','Oben',18],['cb','Unten',18],['cl','Links',32],['cr','Rechts',32]].map(([k,l,z])=>`<div class="field"><label>${l}</label><input type="number" data-k="${k}" min="0" max="${z}" step="0.1" value="${b[k]}"></div>`).join('')}</div>
       <div class="btns"><button class="btn sm" id="ctr">Zentrieren</button><button class="btn sm" id="full">Vollbild</button></div>`;
       $('#boxForm #ctr',root).onclick=()=>{b.x=0;b.y=0;all()};$('#boxForm #full',root).onclick=()=>{Object.assign(b,{x:0,y:0,size:1,ct:0,cb:0,cl:0,cr:0});all()}};
-    let xml='';
+    let xml='',macroXml='';
     const renderXml=()=>{
       const v2=st.model==='v2',ss=v2?' superSource="0"':'',pre=v2?'SuperSourceV2Box':'SuperSourceBox',ind='            ';
       const ops=st.boxes.flatMap((b,i)=>{const a=`${ss} boxIndex="${i}"`;const r=[`<Op id="${pre}Enable"${a} enable="${b.on?'True':'False'}"/>`];
         if(b.on){const m=b.ct||b.cb||b.cl||b.cr;r.push(`<Op id="${pre}Input"${a} input="${b.input}"/>`,`<Op id="${pre}XPosition"${a} xPosition="${rnd(b.x)}"/>`,`<Op id="${pre}YPosition"${a} yPosition="${rnd(b.y)}"/>`,`<Op id="${pre}Size"${a} size="${rnd(b.size)}"/>`,`<Op id="${pre}MaskEnable"${a} enable="${m?'True':'False'}"/>`);
           if(m)r.push(`<Op id="${pre}MaskTop"${a} top="${rnd(b.ct)}"/>`,`<Op id="${pre}MaskBottom"${a} bottom="${rnd(b.cb)}"/>`,`<Op id="${pre}MaskLeft"${a} left="${rnd(b.cl)}"/>`,`<Op id="${pre}MaskRight"${a} right="${rnd(b.cr)}"/>`)}return r});
-      xml=`<?xml version="1.0" encoding="UTF-8"?>\n<Profile majorVersion="1" minorVersion="5" product="ATEM">\n    <Macros>\n        <MacroPool>\n            <Macro index="${st.macro}" name="${esc(st.name)}" description="Erstellt mit AV Toolbox">\n${ops.map(o=>ind+'    '+o).join('\n')}\n            </Macro>\n        </MacroPool>\n    </Macros>\n</Profile>\n`;
+      macroXml=`        <Macro index="${st.macro}" name="${esc(st.name)}" description="AV Toolbox">\n${ops.map(o=>'            '+o).join('\n')}\n        </Macro>`;
+      xml=`<?xml version="1.0" encoding="UTF-8"?>\n<Profile majorVersion="1" minorVersion="5" product="${esc(st.product||'ATEM Television Studio HD8')}">\n    <MacroPool>\n${macroXml}\n    </MacroPool>\n</Profile>\n`;
       $('#code',root).innerHTML=hlXml(xml)};
     const all=()=>{st.boxes.forEach(b=>{b.x=clamp(b.x,-48,48);b.y=clamp(b.y,-27,27);b.size=clamp(b.size,.07,1)});store.set('lay',st);renderStage();renderTabs();renderForm();renderXml()};
     const light=()=>{store.set('lay',st);renderStage();renderTabs();renderXml();const b=B();$$('#boxForm [data-k]',root).forEach(i=>{if(document.activeElement!==i)i.value=rnd(b[i.dataset.k])})};
     $('#tabs',root).onclick=e=>{const b=e.target.closest('button');if(b){st.sel=+b.dataset.i;all()}};
     $('#boxForm',root).addEventListener('input',e=>{const b=B();if(e.target.dataset.k){b[e.target.dataset.k]=parseFloat(e.target.value)||0;light()}else if(e.target.id==='on'){b.on=e.target.checked;light()}else if(e.target.id==='input'){b.input=e.target.value;light()}});
     $$('[data-p]',root).forEach(btn=>btn.onclick=()=>{st.boxes=SS_PRESETS[btn.dataset.p].map((a,i)=>({...mk(i,a),input:st.boxes[i].input}));st.name='Layout '+btn.dataset.p;$('#name',root).value=st.name;all()});
-    ['name','macro','model'].forEach(k=>$('#'+k,root).addEventListener('input',()=>{st.name=$('#name',root).value;st.macro=clamp((parseInt($('#macro',root).value)||1)-1,0,99);st.model=$('#model',root).value;light()}));
+    ['name','macro','model','product'].forEach(k=>$('#'+k,root).addEventListener('input',()=>{st.name=$('#name',root).value;st.macro=clamp((parseInt($('#macro',root).value)||1)-1,0,99);st.model=$('#model',root).value;st.product=$('#product',root).value;light()}));
     let drag=null;
     stage.addEventListener('pointerdown',e=>{const el=e.target.closest('.ss-box');if(!el)return;st.sel=+el.dataset.i;const r=stage.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,bx:B().x,by:B().y,r};stage.setPointerCapture(e.pointerId);renderTabs();renderForm();renderStage()});
     stage.addEventListener('pointermove',e=>{if(!drag)return;const b=B();let nx=drag.bx+(e.clientX-drag.x)/drag.r.width*32,ny=drag.by-(e.clientY-drag.y)/drag.r.height*18;
@@ -1754,8 +1756,31 @@ app({id:'layouts',title:'Layouts (ATEM SuperSource)',sub:'SuperSource-Layouts pe
       b.x=rnd(nx);b.y=rnd(ny);b.x=clamp(b.x,-48,48);b.y=clamp(b.y,-27,27);light()});
     stage.addEventListener('pointerup',()=>drag=null);
     stage.addEventListener('wheel',e=>{const el=e.target.closest('.ss-box');if(!el)return;e.preventDefault();st.sel=+el.dataset.i;const b=B();b.size=rnd(clamp(b.size-e.deltaY*0.0008,.07,1));light();renderTabs()},{passive:false});
-    $('#cp',root).onclick=()=>copyText(xml);
+    $('#cp',root).onclick=()=>copyText(macroXml.replace(/^ {8}/gm,''));
     $('#dl',root).onclick=()=>download(new Blob([xml],{type:'application/xml'}),`atem_supersource_${slug(st.name)}.xml`);
+    // Makro in eine aus ATEM Software Control exportierte Datei einbauen
+    $('#merge',root).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+      let txt=await f.text();txt=txt.replace(/^\uFEFF/,'');
+      const doc=new DOMParser().parseFromString(txt,'application/xml');
+      if(doc.getElementsByTagName('parsererror').length||doc.documentElement.nodeName!=='Profile')return toast('Keine gültige ATEM-Einstellungsdatei');
+      const prod=doc.documentElement.getAttribute('product')||'';
+      const isV2=/SuperSourceV2/.test(txt)||/Extreme|Constellation/i.test(prod);
+      if((isV2?'v2':'v1')!==st.model){st.model=isV2?'v2':'v1';const ms=$('#model',root);ms.value=st.model;gsSync(ms)}
+      st.product=prod||st.product;$('#product',root).value=st.product;
+      const used=[...doc.getElementsByTagName('Macro')].map(m=>+m.getAttribute('index'));
+      let idx=st.macro;
+      if(used.includes(idx)){const free=[...Array(100).keys()].find(i=>!used.includes(i));
+        if(!confirm(`Makro-Slot ${idx+1} ist in der Datei schon belegt.\n\nOK = überschreiben\nAbbrechen = nächsten freien Slot (${free!=null?free+1:'–'}) verwenden`)){if(free==null)return toast('Kein freier Makro-Slot');idx=free}
+        else txt=txt.replace(new RegExp(`[ \\t]*<Macro\\s+index="${idx}"[^>]*?(/>|>[\\s\\S]*?</Macro>)[ \\t]*\\r?\\n?`),'')}
+      st.macro=idx;$('#macro',root).value=idx+1;renderXml();store.set('lay',st);
+      const nl=/\r\n/.test(txt)?'\r\n':'\n',block=macroXml.replace(/\n/g,nl);
+      if(/<MacroPool\s*\/>/.test(txt))txt=txt.replace(/<MacroPool\s*\/>/,`<MacroPool>${nl}${block}${nl}    </MacroPool>`);
+      else if(/<\/MacroPool>/.test(txt))txt=txt.replace(/([ \t]*)<\/MacroPool>/,`${block}${nl}$1</MacroPool>`);
+      else txt=txt.replace(/<\/Profile>/,`    <MacroPool>${nl}${block}${nl}    </MacroPool>${nl}</Profile>`);
+      const chk=new DOMParser().parseFromString(txt,'application/xml');
+      if(chk.getElementsByTagName('parsererror').length)return toast('Zusammenführen fehlgeschlagen – bitte „Makro kopieren“ nutzen');
+      download(new Blob([txt],{type:'application/xml'}),f.name.replace(/\.xml$/i,'')+`_${slug(st.name)}.xml`);
+      toast(`Makro in Slot ${idx+1} eingebaut (${prod||'ATEM'})`)};
     $('#png',root).onclick=()=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;const x=c.getContext('2d');x.clearRect(0,0,1920,1080);
       st.boxes.forEach((b,i)=>{if(!b.on)return;const u=60,w=32*b.size*u,h=18*b.size*u,cx=960+b.x*u,cy=540-b.y*u;
         const l=cx-w/2+b.cl*b.size*u,t=cy-h/2+b.ct*b.size*u,ww=w-(b.cl+b.cr)*b.size*u,hh=h-(b.ct+b.cb)*b.size*u;
@@ -2213,7 +2238,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.0 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.1 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
