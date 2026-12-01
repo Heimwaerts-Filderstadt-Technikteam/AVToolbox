@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.2">
+<meta name="version" content="2.3">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.2</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.3</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -2209,6 +2209,267 @@ app({id:'stingers',title:'Stinger-Generator',sub:'10 Animationsstile, eigene For
     return()=>{cancelAnimationFrame(raf);ro.disconnect()};
   }});
 
+/* --------------------------------------------------------------------
+   12. Farbkonverter
+   -------------------------------------------------------------------- */
+ICON.palette=I('<circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/>');
+ICON.dip=I('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 9v6M10 9v6M14 9v6M18 9v6"/><rect x="5" y="9" width="2" height="3" fill="currentColor"/><rect x="13" y="12" width="2" height="3" fill="currentColor"/>');
+const CSS_COLORS={aliceblue:'f0f8ff',antiquewhite:'faebd7',aqua:'00ffff',aquamarine:'7fffd4',azure:'f0ffff',beige:'f5f5dc',bisque:'ffe4c4',black:'000000',blanchedalmond:'ffebcd',blue:'0000ff',blueviolet:'8a2be2',brown:'a52a2a',burlywood:'deb887',cadetblue:'5f9ea0',chartreuse:'7fff00',chocolate:'d2691e',coral:'ff7f50',cornflowerblue:'6495ed',cornsilk:'fff8dc',crimson:'dc143c',cyan:'00ffff',darkblue:'00008b',darkcyan:'008b8b',darkgoldenrod:'b8860b',darkgray:'a9a9a9',darkgreen:'006400',darkkhaki:'bdb76b',darkmagenta:'8b008b',darkolivegreen:'556b2f',darkorange:'ff8c00',darkorchid:'9932cc',darkred:'8b0000',darksalmon:'e9967a',darkseagreen:'8fbc8f',darkslateblue:'483d8b',darkslategray:'2f4f4f',darkturquoise:'00ced1',darkviolet:'9400d3',deeppink:'ff1493',deepskyblue:'00bfff',dimgray:'696969',dodgerblue:'1e90ff',firebrick:'b22222',floralwhite:'fffaf0',forestgreen:'228b22',fuchsia:'ff00ff',gainsboro:'dcdcdc',ghostwhite:'f8f8ff',gold:'ffd700',goldenrod:'daa520',gray:'808080',green:'008000',greenyellow:'adff2f',honeydew:'f0fff0',hotpink:'ff69b4',indianred:'cd5c5c',indigo:'4b0082',ivory:'fffff0',khaki:'f0e68c',lavender:'e6e6fa',lavenderblush:'fff0f5',lawngreen:'7cfc00',lemonchiffon:'fffacd',lightblue:'add8e6',lightcoral:'f08080',lightcyan:'e0ffff',lightgoldenrodyellow:'fafad2',lightgray:'d3d3d3',lightgreen:'90ee90',lightpink:'ffb6c1',lightsalmon:'ffa07a',lightseagreen:'20b2aa',lightskyblue:'87cefa',lightslategray:'778899',lightsteelblue:'b0c4de',lightyellow:'ffffe0',lime:'00ff00',limegreen:'32cd32',linen:'faf0e6',magenta:'ff00ff',maroon:'800000',mediumaquamarine:'66cdaa',mediumblue:'0000cd',mediumorchid:'ba55d3',mediumpurple:'9370db',mediumseagreen:'3cb371',mediumslateblue:'7b68ee',mediumspringgreen:'00fa9a',mediumturquoise:'48d1cc',mediumvioletred:'c71585',midnightblue:'191970',mintcream:'f5fffa',mistyrose:'ffe4e1',moccasin:'ffe4b5',navajowhite:'ffdead',navy:'000080',oldlace:'fdf5e6',olive:'808000',olivedrab:'6b8e23',orange:'ffa500',orangered:'ff4500',orchid:'da70d6',palegoldenrod:'eee8aa',palegreen:'98fb98',paleturquoise:'afeeee',palevioletred:'db7093',papayawhip:'ffefd5',peachpuff:'ffdab9',peru:'cd853f',pink:'ffc0cb',plum:'dda0dd',powderblue:'b0e0e6',purple:'800080',rebeccapurple:'663399',red:'ff0000',rosybrown:'bc8f8f',royalblue:'4169e1',saddlebrown:'8b4513',salmon:'fa8072',sandybrown:'f4a460',seagreen:'2e8b57',seashell:'fff5ee',sienna:'a0522d',silver:'c0c0c0',skyblue:'87ceeb',slateblue:'6a5acd',slategray:'708090',snow:'fffafa',springgreen:'00ff7f',steelblue:'4682b4',tan:'d2b48c',teal:'008080',thistle:'d8bfd8',tomato:'ff6347',turquoise:'40e0d0',violet:'ee82ee',wheat:'f5deb3',white:'ffffff',whitesmoke:'f5f5f5',yellow:'ffff00',yellowgreen:'9acd32'};
+const DE_COLOR_NAMES={rot:'red',grün:'green',gruen:'green',blau:'blue',gelb:'yellow',schwarz:'black',weiß:'white',weiss:'white',grau:'gray',lila:'purple',violett:'violet',rosa:'pink',pink:'hotpink',braun:'brown',türkis:'turquoise',tuerkis:'turquoise',silber:'silver',marineblau:'navy',dunkelblau:'darkblue',hellblau:'lightblue',dunkelgrün:'darkgreen',hellgrün:'lightgreen',dunkelrot:'darkred',hellgrau:'lightgray',dunkelgrau:'darkgray',himmelblau:'skyblue',königsblau:'royalblue',limette:'lime',oliv:'olive',kastanienbraun:'maroon',lachs:'salmon',koralle:'coral',tomate:'tomato',elfenbein:'ivory',lavendel:'lavender',orchidee:'orchid',pflaume:'plum',schokolade:'chocolate',weizen:'wheat',schnee:'snow',minze:'mintcream',khaki:'khaki',indigo:'indigo',karmesin:'crimson',ocker:'peru'};
+// RAL Classic – sRGB-Näherungen (verbindlich ist nur die RAL-Farbkarte)
+const RAL_DATA='1000|Grünbeige|BEBD7F;1001|Beige|C2B078;1002|Sandgelb|C6A664;1003|Signalgelb|E5BE01;1004|Goldgelb|CDA434;1005|Honiggelb|A98307;1006|Maisgelb|E4A010;1007|Narzissengelb|DC9D00;1011|Braunbeige|8A6642;1012|Zitronengelb|C7B446;1013|Perlweiß|EAE6CA;1014|Elfenbein|E1CC4F;1015|Hellelfenbein|E6D690;1016|Schwefelgelb|EDFF21;1017|Safrangelb|F5D033;1018|Zinkgelb|F8F32B;1019|Graubeige|9E9764;1020|Olivgelb|999950;1021|Rapsgelb|F3DA0B;1023|Verkehrsgelb|FAD201;1024|Ockergelb|AEA04B;1026|Leuchtgelb|FFFF00;1027|Currygelb|9D9101;1028|Melonengelb|F4A900;1032|Ginstergelb|D6AE01;1033|Dahliengelb|F3A505;1034|Pastellgelb|EFA94A;1035|Perlbeige|6A5D4D;1036|Perlgold|705335;1037|Sonnengelb|F39F18;'+
+'2000|Gelborange|ED760E;2001|Rotorange|C93C20;2002|Blutorange|CB2821;2003|Pastellorange|FF7514;2004|Reinorange|F44611;2005|Leuchtorange|FF2301;2007|Leuchthellorange|FFA420;2008|Hellrotorange|F75E25;2009|Verkehrsorange|F54021;2010|Signalorange|D84B20;2011|Tieforange|EC7C26;2012|Lachsorange|E55137;2013|Perlorange|C35831;'+
+'3000|Feuerrot|AF2B1E;3001|Signalrot|A52019;3002|Karminrot|A2231D;3003|Rubinrot|9B111E;3004|Purpurrot|75151E;3005|Weinrot|5E2129;3007|Schwarzrot|412227;3009|Oxidrot|642424;3011|Braunrot|781F19;3012|Beigerot|C1876B;3013|Tomatenrot|A12312;3014|Altrosa|D36E70;3015|Hellrosa|EA899A;3016|Korallenrot|B32821;3017|Rosé|E63244;3018|Erdbeerrot|D53032;3020|Verkehrsrot|CC0605;3022|Lachsrot|D95030;3024|Leuchtrot|F80000;3026|Leuchthellrot|FE0000;3027|Himbeerrot|C51D34;3028|Reinrot|CB3234;3031|Orientrot|B32428;3032|Perlrubinrot|721422;3033|Perlrosa|B44C43;'+
+'4001|Rotlila|6D3F5B;4002|Rotviolett|922B3E;4003|Erikaviolett|DE4C8A;4004|Bordeauxviolett|641C34;4005|Blaulila|6C4675;4006|Verkehrspurpur|A03472;4007|Purpurviolett|4A192C;4008|Signalviolett|924E7D;4009|Pastellviolett|A18594;4010|Telemagenta|CF3476;4011|Perlviolett|8673A1;4012|Perlbrombeer|6C6874;'+
+'5000|Violettblau|354D73;5001|Grünblau|1F3438;5002|Ultramarinblau|20214F;5003|Saphirblau|1D1E33;5004|Schwarzblau|18171C;5005|Signalblau|1E2460;5007|Brillantblau|3E5F8A;5008|Graublau|26252D;5009|Azurblau|025669;5010|Enzianblau|0E294B;5011|Stahlblau|231A24;5012|Lichtblau|3B83BD;5013|Kobaltblau|1E213D;5014|Taubenblau|606E8C;5015|Himmelblau|2271B3;5017|Verkehrsblau|063971;5018|Türkisblau|3F888F;5019|Capriblau|1B5583;5020|Ozeanblau|1D334A;5021|Wasserblau|256D7B;5022|Nachtblau|252850;5023|Fernblau|49678D;5024|Pastellblau|5D9B9B;5025|Perlenzian|2A6478;5026|Perlnachtblau|102C54;'+
+'6000|Patinagrün|316650;6001|Smaragdgrün|287233;6002|Laubgrün|2D572C;6003|Olivgrün|424632;6004|Blaugrün|1F3A3D;6005|Moosgrün|2F4538;6006|Grauoliv|3E3B32;6007|Flaschengrün|343B29;6008|Braungrün|39352A;6009|Tannengrün|31372B;6010|Grasgrün|35682D;6011|Resedagrün|587246;6012|Schwarzgrün|343E40;6013|Schilfgrün|6C7156;6014|Gelboliv|47402E;6015|Schwarzoliv|3B3C36;6016|Türkisgrün|1E5945;6017|Maigrün|4C9141;6018|Gelbgrün|57A639;6019|Weißgrün|BDECB6;6020|Chromoxidgrün|2E3A23;6021|Blassgrün|89AC76;6022|Braunoliv|25221B;6024|Verkehrsgrün|308446;6025|Farngrün|3D642D;6026|Opalgrün|015D52;6027|Lichtgrün|84C3BE;6028|Kieferngrün|2C5545;6029|Minzgrün|20603D;6032|Signalgrün|317F43;6033|Minttürkis|497E76;6034|Pastelltürkis|7FB5B5;6035|Perlgrün|1C542D;6036|Perlopalgrün|193737;6037|Reingrün|008F39;6038|Leuchtgrün|00BB2D;'+
+'7000|Fehgrau|78858B;7001|Silbergrau|8A9597;7002|Olivgrau|7E7B52;7003|Moosgrau|6C7059;7004|Signalgrau|969992;7005|Mausgrau|646B63;7006|Beigegrau|6D6552;7008|Khakigrau|6A5F31;7009|Grüngrau|4D5645;7010|Zeltgrau|4C514A;7011|Eisengrau|434B4D;7012|Basaltgrau|4E5754;7013|Braungrau|464531;7015|Schiefergrau|434750;7016|Anthrazitgrau|293133;7021|Schwarzgrau|23282B;7022|Umbragrau|332F2C;7023|Betongrau|686C5E;7024|Graphitgrau|474A51;7026|Granitgrau|2F353B;7030|Steingrau|8B8C7A;7031|Blaugrau|474B4E;7032|Kieselgrau|B8B799;7033|Zementgrau|7D8471;7034|Gelbgrau|8F8B66;7035|Lichtgrau|CBD0CC;7036|Platingrau|7F7679;7037|Staubgrau|7D7F7D;7038|Achatgrau|B5B8B1;7039|Quarzgrau|6C6960;7040|Fenstergrau|9DA1AA;7042|Verkehrsgrau A|8D948D;7043|Verkehrsgrau B|4E5452;7044|Seidengrau|CAC4B0;7045|Telegrau 1|909090;7046|Telegrau 2|82898F;7047|Telegrau 4|D0D0D0;7048|Perlmausgrau|898176;'+
+'8000|Grünbraun|826C34;8001|Ockerbraun|955F20;8002|Signalbraun|6C3B2A;8003|Lehmbraun|734222;8004|Kupferbraun|8E402A;8007|Rehbraun|59351F;8008|Olivbraun|6F4F28;8011|Nussbraun|5B3A29;8012|Rotbraun|592321;8014|Sepiabraun|382C1E;8015|Kastanienbraun|633A34;8016|Mahagonibraun|4C2F27;8017|Schokoladenbraun|45322E;8019|Graubraun|403A3A;8022|Schwarzbraun|212121;8023|Orangebraun|A65E2E;8024|Beigebraun|79553D;8025|Blassbraun|755C48;8028|Terrabraun|4E3B31;8029|Perlkupfer|763C28;'+
+'9001|Cremeweiß|FDF4E3;9002|Grauweiß|E7EBDA;9003|Signalweiß|F4F4F4;9004|Signalschwarz|282828;9005|Tiefschwarz|0A0A0A;9006|Weißaluminium|A5A5A5;9007|Graualuminium|8F8F8F;9010|Reinweiß|FFFFFF;9011|Graphitschwarz|1C1C1C;9016|Verkehrsweiß|F6F6F6;9017|Verkehrsschwarz|1E1E1E;9018|Papyrusweiß|D7D7D7;9022|Perlhellgrau|9C9C9C;9023|Perldunkelgrau|828282';
+// Pantone Solid Coated – Auswahl gängiger Farben, sRGB-Näherungen
+const PANTONE_DATA='Yellow C|FEDD00;Yellow 012 C|FFD700;Orange 021 C|FE5000;Warm Red C|F9423A;Red 032 C|EF3340;Rubine Red C|CE0058;Rhodamine Red C|E10098;Purple C|BB29BB;Violet C|440099;Blue 072 C|10069F;Reflex Blue C|001489;Process Blue C|0085CA;Green C|00AB84;Black C|2D2926;Process Black C|27251F;Neutral Black C|222223;'+
+'100 C|F6EB61;102 C|FCE300;106 C|F9E547;109 C|FFD100;116 C|FFCD00;123 C|FFC72C;130 C|F2A900;137 C|FFA300;144 C|ED8B00;151 C|FF8200;158 C|E87722;165 C|FF6720;172 C|FA4616;179 C|E03C31;185 C|E4002B;186 C|C8102E;187 C|A6192E;188 C|76232F;192 C|E40046;199 C|D50032;200 C|BA0C2F;201 C|9D2235;202 C|862633;206 C|CE0037;213 C|E31C79;219 C|DA1884;226 C|D0006F;233 C|C6007E;241 C|AF1685;248 C|A51890;254 C|981E97;259 C|6D2077;266 C|753BBD;268 C|582C83;272 C|7474C1;280 C|012169;281 C|00205B;285 C|0072CE;286 C|0033A0;287 C|003087;288 C|002D72;289 C|0C2340;292 C|69B3E7;293 C|003DA5;294 C|002F6C;295 C|002855;299 C|00A3E0;300 C|005EB8;301 C|004B87;302 C|003B5C;306 C|00B5E2;312 C|00A9CE;320 C|009CA6;326 C|00B2A9;327 C|008675;334 C|009775;340 C|00965E;347 C|009A44;348 C|00843D;349 C|046A38;354 C|00B140;355 C|009639;356 C|007A33;361 C|43B02A;368 C|78BE20;375 C|97D700;382 C|C4D600;390 C|B5BD00;'+
+'425 C|54585A;426 C|25282A;429 C|A2AAAD;431 C|5B6770;432 C|333F48;433 C|1D252D;469 C|693F23;485 C|DA291C;1235 C|FFB81C;1375 C|FF9E1B;1505 C|FF6900;1655 C|FC4C02;1788 C|EE2737;1795 C|D22630;1797 C|CB333B;1805 C|AF272F;1815 C|7C2529;2685 C|330072;2728 C|0047BB;2925 C|009CDE;2935 C|0057B8;2945 C|004C97;2995 C|00A9E0;3005 C|0077C8;3015 C|00629B;3125 C|00AEC7;3135 C|008EAA;3255 C|2CD5C4;3275 C|00B398;3292 C|00594F;3415 C|007749;3425 C|006341;3435 C|154734;4625 C|4F2C1D;7406 C|F1C400;7408 C|F6BE00;7427 C|97233F;7462 C|00558C;7541 C|D9E1E2;7547 C|131E29;7699 C|34657F;7740 C|3A913F;'+
+'802 C|44D62C;803 C|FFE900;804 C|FFAA4D;805 C|FF7276;806 C|FF3EB5;871 C|84754E;872 C|85714D;877 C|8A8D8F;'+
+'Cool Gray 1 C|D9D9D6;Cool Gray 2 C|D0D0CE;Cool Gray 3 C|C8C9C7;Cool Gray 4 C|BBBCBC;Cool Gray 5 C|B1B3B3;Cool Gray 6 C|A7A8AA;Cool Gray 7 C|97999B;Cool Gray 8 C|888B8D;Cool Gray 9 C|75787B;Cool Gray 10 C|63666A;Cool Gray 11 C|53565A;Warm Gray 1 C|D7D2CB;Warm Gray 3 C|BFB8AF;Warm Gray 5 C|ACA39A;Warm Gray 7 C|968C83;Warm Gray 9 C|83786F;Warm Gray 11 C|6E6259';
+const RAL_LIST=RAL_DATA.split(';').map(s=>{const [c,n,h]=s.split('|');return{code:'RAL '+c,num:c,name:n,hex:h}});
+const PANTONE_LIST=PANTONE_DATA.split(';').map(s=>{const [n,h]=s.split('|');return{code:'Pantone '+n,name:n,hex:h}});
+const CSS_LIST=Object.entries(CSS_COLORS).map(([n,h])=>({code:n,name:n,hex:h}));
+// --- Farbmathematik ---
+const CM={
+  lin:c=>c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4),
+  gam:c=>c<=0.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-0.055,
+  mul:(m,v)=>[m[0][0]*v[0]+m[0][1]*v[1]+m[0][2]*v[2],m[1][0]*v[0]+m[1][1]*v[1]+m[1][2]*v[2],m[2][0]*v[0]+m[2][1]*v[1]+m[2][2]*v[2]],
+  toXYZ:[[0.4124564,0.3575761,0.1804375],[0.2126729,0.7151522,0.0721750],[0.0193339,0.1191920,0.9503041]],
+  fromXYZ:[[3.2404542,-1.5371385,-0.4985314],[-0.9692660,1.8760108,0.0415560],[0.0556434,-0.2040259,1.0572252]],
+  d65to50:[[1.0478112,0.0228866,-0.0501270],[0.0295424,0.9904844,-0.0170491],[-0.0092345,0.0150436,0.7521316]],
+  d50to65:[[0.9555766,-0.0230393,0.0631636],[-0.0282895,1.0099416,0.0210077],[0.0122982,-0.0204830,1.3299098]],
+};
+const cHex=h=>{h=h.replace('#','');if(h.length<=4)h=h.split('').map(c=>c+c).join('');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
+const cToHex=rgb=>'#'+rgb.map(v=>Math.round(clamp(v,0,1)*255).toString(16).padStart(2,'0')).join('').toUpperCase();
+const cXYZ=rgb=>CM.mul(CM.toXYZ,rgb.map(CM.lin));
+const cFromXYZ=xyz=>CM.mul(CM.fromXYZ,xyz).map(CM.gam);
+function cLab(rgb){const [X,Y,Z]=CM.mul(CM.d65to50,cXYZ(rgb)),w=[0.96422,1,0.82521],e=216/24389,k=24389/27;
+  const f=t=>t>e?Math.cbrt(t):(k*t+16)/116;const fx=f(X/w[0]),fy=f(Y/w[1]),fz=f(Z/w[2]);return[116*fy-16,500*(fx-fy),200*(fy-fz)]}
+function cFromLab([L,a,b]){const w=[0.96422,1,0.82521],e=216/24389,k=24389/27,fy=(L+16)/116,fx=fy+a/500,fz=fy-b/200;
+  const fi=t=>{const t3=t*t*t;return t3>e?t3:(116*t-16)/k};const xyz=[fi(fx)*w[0],(L>k*e?Math.pow(fy,3):L/k)*w[1],fi(fz)*w[2]];return cFromXYZ(CM.mul(CM.d50to65,xyz))}
+function cOklab(rgb){const [r,g,b]=rgb.map(CM.lin);
+  const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b),m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b),s=Math.cbrt(0.0883024619*r+0.2817188376*g+0.6299787005*b);
+  return[0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s]}
+function cFromOklab([L,a,b]){const l=Math.pow(L+0.3963377774*a+0.2158037573*b,3),m=Math.pow(L-0.1055613458*a-0.0638541728*b,3),s=Math.pow(L-0.0894841775*a-1.2914855480*b,3);
+  return[4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s].map(CM.gam)}
+const toPolar=([L,a,b])=>{let h=Math.atan2(b,a)*180/Math.PI;if(h<0)h+=360;return[L,Math.hypot(a,b),h]};
+const fromPolar=([L,C,h])=>[L,C*Math.cos(h*Math.PI/180),C*Math.sin(h*Math.PI/180)];
+function cHsl([r,g,b]){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let h=0,s=0;
+  if(d){s=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,s,l]}
+function cFromHsl([h,s,l]){const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[r+m,g+m,b+m]}
+function cHsv([r,g,b]){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;const h=cHsl([r,g,b])[0];return[h,mx?d/mx:0,mx]}
+function cFromHsv([h,s,v]){const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;const [r,g,b]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[r+m,g+m,b+m]}
+function cCmyk([r,g,b]){const k=1-Math.max(r,g,b);if(k>=1)return[0,0,0,1];return[(1-r-k)/(1-k),(1-g-k)/(1-k),(1-b-k)/(1-k),k]}
+const cFromCmyk=([c,m,y,k])=>[(1-c)*(1-k),(1-m)*(1-k),(1-y)*(1-k)];
+const YCC_STD={'601':[0.299,0.114],'709':[0.2126,0.0722],'2020':[0.2627,0.0593]};
+function cYcc(rgb,std,range,bits){const [Kr,Kb]=YCC_STD[std],[R,G,B]=rgb.map(v=>clamp(v,0,1));const Y=Kr*R+(1-Kr-Kb)*G+Kb*B,Pb=(B-Y)/(2*(1-Kb)),Pr=(R-Y)/(2*(1-Kr));
+  const sc=Math.pow(2,bits-8),mx=Math.pow(2,bits)-1;
+  const d=range==='limited'?[16+219*Y,128+224*Pb,128+224*Pr].map(v=>v*sc):[Y*mx,(Pb+0.5)*mx,(Pr+0.5)*mx];
+  return{Y,Pb,Pr,d:d.map(v=>Math.round(clamp(v,0,mx)))}}
+function cFromYcc([y,cb,cr],std,range,bits){const [Kr,Kb]=YCC_STD[std],sc=Math.pow(2,bits-8),mx=Math.pow(2,bits)-1;let Y,Pb,Pr;
+  if(range==='limited'){Y=(y/sc-16)/219;Pb=(cb/sc-128)/224;Pr=(cr/sc-128)/224}else{Y=y/mx;Pb=cb/mx-0.5;Pr=cr/mx-0.5}
+  const R=Y+2*(1-Kr)*Pr,B=Y+2*(1-Kb)*Pb,G=(Y-Kr*R-Kb*B)/(1-Kr-Kb);return[R,G,B]}
+function cctToXY(T){T=clamp(T,1667,25000);const x=T<=4000?-0.2661239e9/T**3-0.2343589e6/T**2+0.8776956e3/T+0.179910:-3.0258469e9/T**3+2.1070379e6/T**2+0.2226347e3/T+0.240390;
+  const y=T<=2222?-1.1063814*x**3-1.34811020*x**2+2.18555832*x-0.20219683:T<=4000?-0.9549476*x**3-1.37418593*x**2+2.09137015*x-0.16748867:3.0817580*x**3-5.87338670*x**2+3.75112997*x-0.37001483;return[x,y]}
+function cFromKelvin(T){const [x,y]=cctToXY(T);const lin=CM.mul(CM.fromXYZ,[x/y,1,(1-x-y)/y]).map(v=>Math.max(0,v));const m=Math.max(...lin);return lin.map(v=>CM.gam(v/m))}
+function cKelvin(rgb){const [X,Y,Z]=cXYZ(rgb),S=X+Y+Z;if(S<=1e-6)return null;const x=X/S,y=Y/S,n=(x-0.3320)/(0.1858-y),T=449*n**3+3525*n**2+6823.3*n+5520.33;
+  const uv=(x,y)=>{const d=-2*x+12*y+3;return[4*x/d,6*y/d]};const [u,v]=uv(x,y),[ul,vl]=uv(...cctToXY(T));const duv=Math.sign(v-vl)*Math.hypot(u-ul,v-vl);return{T,duv}}
+function deltaE2000(l1,l2){const [L1,a1,b1]=l1,[L2,a2,b2]=l2,rad=Math.PI/180;const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cm=(C1+C2)/2,G=0.5*(1-Math.sqrt(Cm**7/(Cm**7+25**7)));
+  const a1p=a1*(1+G),a2p=a2*(1+G),C1p=Math.hypot(a1p,b1),C2p=Math.hypot(a2p,b2);const hp=(a,b)=>{if(!a&&!b)return 0;let h=Math.atan2(b,a)/rad;return h<0?h+360:h};
+  const h1p=hp(a1p,b1),h2p=hp(a2p,b2),dL=L2-L1,dC=C2p-C1p;let dh=0;if(C1p*C2p){dh=h2p-h1p;if(dh>180)dh-=360;else if(dh<-180)dh+=360}
+  const dH=2*Math.sqrt(C1p*C2p)*Math.sin(dh/2*rad),Lm=(L1+L2)/2,Cmp=(C1p+C2p)/2;let hm=h1p+h2p;if(C1p*C2p){hm=Math.abs(h1p-h2p)>180?(h1p+h2p+(h1p+h2p<360?360:-360))/2:(h1p+h2p)/2}
+  const T=1-0.17*Math.cos((hm-30)*rad)+0.24*Math.cos(2*hm*rad)+0.32*Math.cos((3*hm+6)*rad)-0.20*Math.cos((4*hm-63)*rad);
+  const SL=1+0.015*(Lm-50)**2/Math.sqrt(20+(Lm-50)**2),SC=1+0.045*Cmp,SH=1+0.015*Cmp*T,RT=-2*Math.sqrt(Cmp**7/(Cmp**7+25**7))*Math.sin(60*Math.exp(-(((hm-275)/25)**2))*rad);
+  return Math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH))}
+const _labCache=new Map();const labOfHex=h=>{if(!_labCache.has(h))_labCache.set(h,cLab(cHex(h)));return _labCache.get(h)};
+function nearest(list,rgb,n=3){const lab=cLab(rgb);return list.map(e=>({...e,de:deltaE2000(lab,labOfHex(e.hex))})).sort((a,b)=>a.de-b.de).slice(0,n)}
+const relLum=rgb=>{const [r,g,b]=rgb.map(v=>CM.lin(clamp(v,0,1)));return 0.2126*r+0.7152*g+0.0722*b};
+const contrast=(a,b)=>{const [x,y]=[relLum(a),relLum(b)].sort((p,q)=>q-p);return(x+0.05)/(y+0.05)};
+const numsOf=s=>(String(s).match(/-?\d+(?:\.\d+)?/g)||[]).map(parseFloat);
+app({id:'color',title:'Farbkonverter',sub:'HEX, RGB, HSL/HSV, OKLCH, CIELAB, CMYK, YCbCr, Kelvin, Farbnamen, RAL und Pantone – jeder Wert in jeden.',cat:'show',hue:300,icon:'palette',
+  src:['W3C – CSS Color Module Level 4','https://www.w3.org/TR/css-color-4/'],
+  render(root){
+    const st=Object.assign({hex:'#7090FF',std:'709',range:'limited',bits:8,hist:[]},store.get('col',{}));
+    let rgb=cHex(st.hex),gamutWarn='',editing=null;
+    const fmtN=(v,d=0)=>(Math.round(v*10**d)/10**d).toString();
+    const F=[
+      {k:'hex',t:'HEX',ph:'#7090FF',parse:s=>{const m=s.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);return m?cHex(m[1].length===4||m[1].length===8?m[1].slice(0,m[1].length===4?3:6):m[1]):null},
+        out:c=>cToHex(c),extra:c=>`CSS: <span class="mono">${cToHex(c).toLowerCase()}</span> · 0x${cToHex(c).slice(1)}`},
+      {k:'rgb',t:'RGB',ph:'rgb(112, 144, 255)',parse:s=>{const n=numsOf(s);if(n.length<3)return null;return /%/.test(s)?n.slice(0,3).map(v=>v/100):n.slice(0,3).map(v=>v/255)},
+        out:c=>`rgb(${c.map(v=>Math.round(clamp(v,0,1)*255)).join(', ')})`,extra:c=>`Prozent: ${c.map(v=>fmtN(clamp(v,0,1)*100,1)+' %').join(' · ')}<br>Dezimal 0–1: ${c.map(v=>fmtN(clamp(v,0,1),4)).join(' · ')}`},
+      {k:'hsl',t:'HSL',ph:'hsl(226, 100%, 72%)',parse:s=>{const n=numsOf(s);if(n.length<3)return null;return cFromHsl([((n[0]%360)+360)%360,clamp(n[1]/100,0,1),clamp(n[2]/100,0,1)])},
+        out:c=>{const [h,s,l]=cHsl(c.map(v=>clamp(v,0,1)));return `hsl(${fmtN(h)}, ${fmtN(s*100)}%, ${fmtN(l*100)}%)`}},
+      {k:'hsv',t:'HSV / HSB',ph:'hsv(226, 56%, 100%)',parse:s=>{const n=numsOf(s);if(n.length<3)return null;return cFromHsv([((n[0]%360)+360)%360,clamp(n[1]/100,0,1),clamp(n[2]/100,0,1)])},
+        out:c=>{const [h,s,v]=cHsv(c.map(x=>clamp(x,0,1)));return `hsv(${fmtN(h)}, ${fmtN(s*100)}%, ${fmtN(v*100)}%)`}},
+      {k:'oklch',t:'OKLCH',ph:'oklch(68.4% 0.153 268.5)',parse:s=>{const n=numsOf(s);if(n.length<3)return null;const L=/%/.test(s.split(/\s+/)[0]+'')||n[0]>1.5?n[0]/100:n[0];return cFromOklab(fromPolar([L,n[1],n[2]]))},
+        out:c=>{const [L,C,h]=toPolar(cOklab(c));return `oklch(${fmtN(L*100,1)}% ${fmtN(C,3)} ${fmtN(C<0.0005?0:h,1)})`},extra:c=>{const [L,a,b]=cOklab(c);return `OKLab: oklab(${fmtN(L*100,1)}% ${fmtN(a,3)} ${fmtN(b,3)})`}},
+      {k:'lab',t:'CIELAB (D50)',ph:'lab(61.4 18.6 -60.3)',parse:s=>{const n=numsOf(s);if(n.length<3)return null;return cFromLab(n.slice(0,3))},
+        out:c=>{const [L,a,b]=cLab(c);return `lab(${fmtN(L,1)} ${fmtN(a,1)} ${fmtN(b,1)})`},extra:c=>{const [L,C,h]=toPolar(cLab(c));const xyz=cXYZ(c);return `LCh(ab): lch(${fmtN(L,1)} ${fmtN(C,1)} ${fmtN(h,1)})<br>XYZ (D65): ${xyz.map(v=>fmtN(v*100,2)).join(' · ')}`}},
+      {k:'cmyk',t:'CMYK',ph:'cmyk(56%, 44%, 0%, 0%)',parse:s=>{const n=numsOf(s);if(n.length<4)return null;const f=/%/.test(s)||n.some(v=>v>1)?100:1;return cFromCmyk(n.slice(0,4).map(v=>clamp(v/f,0,1)))},
+        out:c=>`cmyk(${cCmyk(c.map(v=>clamp(v,0,1))).map(v=>fmtN(v*100)+'%').join(', ')})`,extra:()=>`Einfache Umrechnung ohne ICC-Profil – für Druckdaten Profil (z. B. ISO Coated v2 / FOGRA39) in der Grafiksoftware verwenden.`},
+      {k:'ycc',t:'YCbCr / YUV',ph:'81 90 240',custom:true,parse:s=>{const n=numsOf(s);if(n.length<3)return null;return cFromYcc(n.slice(0,3),st.std,st.range,st.bits)},
+        out:c=>{const y=cYcc(c,st.std,st.range,st.bits);return `Y ${y.d[0]}  Cb ${y.d[1]}  Cr ${y.d[2]}`},extra:c=>{const y=cYcc(c,st.std,st.range,st.bits);return `Analog Y′PbPr: ${fmtN(y.Y,3)} · ${fmtN(y.Pb,3)} · ${fmtN(y.Pr,3)}<br>YUV (U = Cb, V = Cr) · BT.${st.std} · ${st.range==='limited'?'Limited/TV':'Full/PC'} · ${st.bits} Bit`}},
+      {k:'kelvin',t:'Farbtemperatur (Kelvin)',ph:'5600 K',parse:s=>{const n=numsOf(s);return n.length&&n[0]>=1000&&n[0]<=40000?cFromKelvin(n[0]):null},
+        out:c=>{const k=cKelvin(c);if(!k||k.T<1000||k.T>25000||Math.abs(k.duv)>0.02)return '– (keine Weißlichtfarbe)';return `${Math.round(k.T/10)*10} K`},
+        extra:c=>{const k=cKelvin(c);if(!k||k.T<1000||k.T>25000||Math.abs(k.duv)>0.02)return 'Farbe liegt zu weit von der Planck-Kurve (Weißlicht) entfernt – Kelvin-Wert eingeben, um eine Lichtfarbe zu erzeugen.';const tint=Math.abs(k.duv)<0.003?'neutral':k.duv>0?'grünstichig (+Grün)':'magentastichig (+Magenta)';
+          return `Duv ${k.duv>0?'+':''}${fmtN(k.duv,4)} · ${tint}${k.T<1667||k.T>25000?'<br>Außerhalb 1.667–25.000 K: grobe Näherung':''}<br>Eingabe Kelvin → Lichtfarbe bei voller Helligkeit (Planck-Kurve)`}},
+      {k:'name',t:'Farbname (CSS)',ph:'cornflowerblue / rot',parse:s=>{const q=s.trim().toLowerCase().replace(/\s+/g,'');const n=CSS_COLORS[q]||CSS_COLORS[DE_COLOR_NAMES[q]];return n?cHex(n):null},
+        out:c=>{const [b]=nearest(CSS_LIST,c,1);return b.de<0.5?b.name:`≈ ${b.name}`},extra:c=>nearest(CSS_LIST,c,3).map(e=>`<span class="sw" style="background:#${e.hex}"></span>${e.name} <span class="muted">ΔE ${fmtN(e.de,1)}</span>`).join('<br>')},
+      {k:'ral',t:'RAL Classic',ph:'RAL 3020 / Verkehrsrot',parse:s=>{const q=s.trim().toLowerCase().replace(/^ral\s*/,'');const e=RAL_LIST.find(r=>r.num===q||r.name.toLowerCase()===q);return e?cHex(e.hex):null},
+        out:c=>{const [b]=nearest(RAL_LIST,c,1);return `${b.de<0.5?'':'≈ '}${b.code} ${b.name}`},extra:c=>nearest(RAL_LIST,c,3).map(e=>`<span class="sw" style="background:#${e.hex}"></span>${e.code} ${e.name} <span class="muted">ΔE ${fmtN(e.de,1)}</span>`).join('<br>')},
+      {k:'pantone',t:'Pantone (Solid Coated)',ph:'186 C / Reflex Blue C',parse:s=>{const q=s.trim().toLowerCase().replace(/^pantone\s*/,'').replace(/\s+/g,' ');const e=PANTONE_LIST.find(p=>{const n=p.name.toLowerCase();return n===q||n===q+' c'||n.replace(/ c$/,'')===q});return e?cHex(e.hex):null},
+        out:c=>{const [b]=nearest(PANTONE_LIST,c,1);return `${b.de<0.5?'':'≈ '}${b.code}`},extra:c=>nearest(PANTONE_LIST,c,3).map(e=>`<span class="sw" style="background:#${e.hex}"></span>${e.code} <span class="muted">ΔE ${fmtN(e.de,1)}</span>`).join('<br>')},
+    ];
+    root.innerHTML=`<style>
+      .col-hero{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:18px;align-items:stretch}
+      @media(max-width:820px){.col-hero{grid-template-columns:1fr}}
+      .col-sw{position:relative;border-radius:20px;min-height:230px;border:1px solid var(--border);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),var(--shadow);display:flex;flex-direction:column;justify-content:flex-end;padding:18px;overflow:hidden}
+      .col-sw .big{font:700 30px/1 var(--mono);letter-spacing:-.02em}
+      .col-sw .sm{font-size:13px;opacity:.8;margin-top:6px}
+      .col-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+      .col-card{padding:16px;border-radius:16px;background:var(--panel);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px}
+      .col-card .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:650;font-size:14px}
+      .col-card input[type=text]{font-family:var(--mono);font-size:14px}
+      .col-card input.bad{border-color:var(--bad);box-shadow:0 0 0 4px rgba(248,113,113,.14)}
+      .col-card .ex{font-size:12.5px;color:var(--muted);line-height:1.6}
+      .sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1px solid rgba(255,255,255,.2)}
+      .hist{display:flex;gap:6px;flex-wrap:wrap}
+      .hist button{width:30px;height:30px;border-radius:8px;border:1px solid var(--border-2);cursor:pointer}
+    </style>
+    <div class="col-hero mb">
+      <div class="col-sw" id="sw"><div class="big" id="swHex"></div><div class="sm" id="swInfo"></div></div>
+      <div class="card"><h2>Farbe wählen</h2><p class="sub">In ein beliebiges Feld unten tippen oder einfügen – alle anderen Werte rechnen sich mit</p>
+        <div class="btns mb"><label class="btn" style="cursor:pointer">${ICON.palette} Farbwähler<input type="color" id="pick" style="position:absolute;opacity:0;width:0;height:0"></label>
+          <button class="btn" id="eye">${ICON.search} Pipette</button><button class="btn" id="rnd">🎲 Zufall</button><button class="btn" id="cpAll">${ICON.copy} Alle Werte kopieren</button></div>
+        <div class="grid g3 mb" id="contrast"></div>
+        <div id="gamut" class="mb"></div>
+        <div class="lbl mb">Zuletzt verwendet</div><div class="hist" id="hist"></div>
+      </div>
+    </div>
+    <div class="col-grid" id="cards">${F.map(f=>`<div class="col-card" data-k="${f.k}"><div class="hd">${f.t}<button class="btn sm" data-cp="${f.k}" title="Kopieren" style="padding:0 9px">${ICON.copy}</button></div>
+      ${f.k==='ycc'?`<div style="display:flex;flex-direction:column;gap:6px">${seg('std',[['601','BT.601'],['709','BT.709'],['2020','BT.2020']],st.std,true)}<div class="grid g2" style="gap:6px">${seg('range',[['limited','Limited'],['full','Full']],st.range,true)}${seg('bits',[[8,'8 Bit'],[10,'10 Bit']],st.bits,true)}</div></div>`:''}
+      <input type="text" id="f-${f.k}" placeholder="${esc(f.ph)}" autocomplete="off" spellcheck="false"${f.k==='ral'?' list="ralList"':f.k==='pantone'?' list="panList"':f.k==='name'?' list="cssList"':''}>
+      <div class="ex" id="x-${f.k}"></div></div>`).join('')}</div>
+    <datalist id="ralList">${RAL_LIST.map(r=>`<option value="${r.code} ${r.name}">`).join('')}</datalist>
+    <datalist id="panList">${PANTONE_LIST.map(p=>`<option value="${p.code}">`).join('')}</datalist>
+    <datalist id="cssList">${CSS_LIST.map(c=>`<option value="${c.name}">`).join('')}</datalist>
+    <p class="hint mt">Rechnung nach CSS Color 4 (sRGB, D65; CIELAB mit D50 und Bradford-Anpassung), OKLab nach Björn Ottosson, Farbabstand ΔE2000. RAL- und Pantone-Werte sind sRGB-Näherungen – verbindlich sind nur die physischen Farbfächer. Pantone: Auswahl von ${PANTONE_LIST.length} gängigen Solid-Coated-Farben; der Konverter nennt die nächstliegende. Kelvin: Planck-Kurve (Kim et al., 1.667–25.000 K) und McCamy-Näherung für die Rückrechnung.</p>`;
+    const render=()=>{
+      const hex=cToHex(rgb);st.hex=hex;store.set('col',st);
+      const sw=$('#sw',root);sw.style.background=hex;const dark=relLum(rgb)<0.35;sw.style.color=dark?'#fff':'#111';
+      $('#swHex',root).textContent=hex;const nm=nearest(CSS_LIST,rgb,1)[0];$('#swInfo',root).textContent=`${nm.de<0.5?'':'≈ '}${nm.name} · ${F.find(f=>f.k==='rgb').out(rgb)}`;
+      $('#pick',root).value=hex.toLowerCase();
+      const cw=contrast(rgb,[1,1,1]),cb=contrast(rgb,[0,0,0]);const lvl=c=>c>=7?'AAA':c>=4.5?'AA':c>=3?'AA groß':'–';
+      $('#contrast',root).innerHTML=`<div class="stat" style="background:${hex};color:#fff"><div class="k" style="color:inherit;opacity:.85">Weißer Text</div><div class="v" style="font-size:22px">${nf(cw,2)}:1</div><div class="d" style="color:inherit">${lvl(cw)}</div></div>
+        <div class="stat" style="background:${hex};color:#000"><div class="k" style="color:inherit;opacity:.85">Schwarzer Text</div><div class="v" style="font-size:22px">${nf(cb,2)}:1</div><div class="d" style="color:inherit">${lvl(cb)}</div></div>
+        <div class="stat"><div class="k">Helligkeit</div><div class="v" style="font-size:22px">${nf(relLum(rgb)*100,1)}<small>%</small></div><div class="d">relative Luminanz</div></div>`;
+      $('#gamut',root).innerHTML=gamutWarn?`<span class="pill warn">${gamutWarn}</span>`:'';
+      F.forEach(f=>{const inp=$('#f-'+f.k,root);if(editing!==f.k){inp.value=f.out(rgb);inp.classList.remove('bad')}const x=$('#x-'+f.k,root);x.innerHTML=f.extra?f.extra(rgb):''});
+      $('#hist',root).innerHTML=st.hist.map(h=>`<button style="background:${h}" title="${h}" data-h="${h}"></button>`).join('');
+    };
+    const pushHist=()=>{const h=cToHex(rgb);st.hist=[h,...st.hist.filter(x=>x!==h)].slice(0,14)};
+    const setRgb=(c,src)=>{const out=c.some(v=>v<-0.01||v>1.01);gamutWarn=out?`Außerhalb sRGB – auf den darstellbaren Bereich begrenzt (Eingabe: ${src})`:'';rgb=c.map(v=>clamp(v,0,1));render()};
+    let histT;
+    $('#cards',root).addEventListener('input',e=>{const id=e.target.id||'';if(!id.startsWith('f-'))return;const k=id.slice(2),f=F.find(x=>x.k===k);const c=f.parse(e.target.value);
+      editing=k;if(c&&c.every(v=>isFinite(v))){e.target.classList.remove('bad');setRgb(c,f.t);clearTimeout(histT);histT=setTimeout(()=>{pushHist();render()},1200)}else e.target.classList.toggle('bad',e.target.value.trim()!=='')});
+    $('#cards',root).addEventListener('focusout',e=>{if((e.target.id||'').startsWith('f-')){editing=null;render()}});
+    $('#cards',root).addEventListener('change',e=>{if(['std','range','bits'].includes(e.target.name)){st.std=rv(root,'std');st.range=rv(root,'range');st.bits=+rv(root,'bits');editing=null;render()}});
+    $('#cards',root).addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b)copyText($('#f-'+b.dataset.cp,root).value)});
+    $('#hist',root).onclick=e=>{const b=e.target.closest('[data-h]');if(b){editing=null;setRgb(cHex(b.dataset.h),'Verlauf')}};
+    $('#pick',root).oninput=e=>{editing=null;setRgb(cHex(e.target.value),'Farbwähler')};$('#pick',root).onchange=()=>{pushHist();render()};
+    $('#rnd',root).onclick=()=>{editing=null;setRgb(cFromOklab(fromPolar([0.45+Math.random()*0.4,0.05+Math.random()*0.15,Math.random()*360])),'Zufall');pushHist();render()};
+    $('#eye',root).onclick=async()=>{if(!window.EyeDropper)return toast('Pipette wird von diesem Browser nicht unterstützt (Chrome/Edge)');try{const r=await new EyeDropper().open();editing=null;setRgb(cHex(r.sRGBHex),'Pipette');pushHist();render()}catch(e){}};
+    $('#cpAll',root).onclick=()=>copyText(F.map(f=>`${f.t}: ${f.out(rgb)}`).join('\n'));
+    render();
+  }});
+
+/* --------------------------------------------------------------------
+   13. DMX-Adresse ↔ DIP-Schalter
+   -------------------------------------------------------------------- */
+function dipSvg(bits,o){
+  const n=o.n,sw=34,gap=10,pad=22,W=pad*2+n*sw+(n-1)*gap,H=o.mini?70:190,top=o.mini?10:46,sh=o.mini?40:92;
+  const body=o.color||'#c8102e';let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${o.width||W}" role="img" aria-label="DIP-Schalter">`;
+  s+=`<rect x="1" y="1" width="${W-2}" height="${H-2}" rx="${o.mini?8:14}" fill="${body}" stroke="rgba(0,0,0,.35)"/>`;
+  if(!o.mini){s+=`<text x="${pad}" y="30" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="18">ON ${o.onUp?'▲':'▼'}</text>`;
+    s+=`<text x="${W-pad}" y="30" fill="rgba(255,255,255,.85)" text-anchor="end" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="14">DMX ${o.label||''}</text>`}
+  for(let i=0;i<n;i++){const x=pad+i*(sw+gap),on=!!bits[i],up=o.onUp?on:!on,ky=up?top+4:top+sh/2;
+    const fn=i>=9;
+    s+=`<g data-i="${i}" style="cursor:${o.mini?'default':'pointer'}"><rect x="${x}" y="${top}" width="${sw}" height="${sh}" rx="5" fill="#1b1b1f"/>`;
+    s+=`<rect x="${x+4}" y="${ky}" width="${sw-8}" height="${sh/2-4}" rx="4" fill="${fn?'#ffd54a':'#f4f4f4'}" stroke="rgba(0,0,0,.25)"/>`;
+    if(!o.mini){s+=`<text x="${x+sw/2}" y="${top+sh+22}" fill="#fff" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="16">${i+1}</text>`;
+      s+=`<text x="${x+sw/2}" y="${top+sh+40}" fill="rgba(255,255,255,.75)" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12">${fn?'F':2**i}</text>`}
+    s+=`</g>`}
+  return s+'</svg>';
+}
+app({id:'dmx',title:'DMX-DIP-Schalter',sub:'DMX-Adresse eingeben und als DIP-Schalter-Stellung sehen – oder Schalter klicken und die Adresse ablesen. Mit Patch-Liste.',cat:'plan',hue:350,icon:'dip',
+  src:['USITT DMX512-A (ANSI E1.11)','https://tsp.esta.org/tsp/documents/published_docs.php'],
+  render(root){
+    const st=Object.assign({addr:1,n:10,onUp:true,plus1:false,ch:8,count:4,start:1,fn:[],color:'#c8102e'},store.get('dmx',{}));
+    root.innerHTML=`<div class="split-wide">
+      <div>
+        <div class="card mb"><div class="card-title"><div><h2 id="dTitle"></h2><p class="sub" style="margin:4px 0 0" id="dSub"></p></div><div class="btns"><button class="btn sm" id="png">${ICON.dl} PNG</button><button class="btn sm" id="svg">${ICON.dl} SVG</button></div></div>
+          <div id="dip" style="overflow-x:auto"></div>
+          <div class="grid g3 mt" id="dStats"></div></div>
+        <div class="card"><div class="card-title"><div><h2>Patch-Liste</h2><p class="sub" style="margin:4px 0 0">Mehrere gleiche Geräte hintereinander adressieren</p></div><button class="btn sm" id="csv">${ICON.dl} CSV</button></div>
+          <div class="grid g3 mb"><div class="field"><label>Anzahl Geräte</label><input type="number" id="count" min="1" max="128" value="${st.count}"></div>
+            <div class="field"><label>Kanäle je Gerät</label><input type="number" id="ch" min="1" max="512" value="${st.ch}"></div>
+            <div class="field"><label>Startadresse</label><input type="number" id="start" min="1" max="512" value="${st.start}"></div></div>
+          <div style="overflow-x:auto"><table class="t" id="patch"></table></div></div>
+      </div>
+      <div class="card" style="position:sticky;top:84px"><h2>DMX-Adresse</h2><p class="sub">1–512 · Schalter im Bild sind klickbar</p>
+        <div class="row mb" style="gap:8px"><button class="btn fit" id="dec" style="width:44px">−</button><input type="number" id="addr" min="1" max="512" value="${st.addr}" style="font:700 28px var(--mono);height:58px;text-align:center"><button class="btn fit" id="inc" style="width:44px">+</button></div>
+        <div class="btns mb">${[1,17,33,65,129,257,385,512].map(a=>`<button class="btn sm" data-a="${a}">${a}</button>`).join('')}</div>
+        <div class="field"><label>Anzahl Schalter</label>${seg('n',[[9,'9'],[10,'10'],[12,'12']],st.n,true)}</div>
+        <div class="field"><label>ON-Stellung</label>${seg('onUp',[['1','oben'],['0','unten']],st.onUp?'1':'0',true)}</div>
+        <div class="field"><label>Zählweise</label>${seg('plus1',[['0','Summe = Adresse'],['1','Summe + 1 = Adresse']],st.plus1?'1':'0',true)}</div>
+        <div class="field"><label>Gehäusefarbe</label><div class="btns">${['#c8102e','#1d4ed8','#111827','#15803d'].map(c=>`<button class="btn sm" data-col="${c}" style="width:30px;padding:0;background:${c}"></button>`).join('')}</div></div>
+        <p class="hint">Standard: Schalter 1 = 1, 2 = 2, 3 = 4 … 9 = 256. Bei manchen Geräten (oft ältere Scanner/Dimmer) ist „alle aus“ bereits Adresse 1 – dann „Summe + 1“ wählen. Schalter 10+ (gelb, „F“) sind meist Funktions-/Modus-Schalter und gehören nicht zur Adresse – Bedeutung laut Handbuch des Geräts.</p>
+      </div></div>`;
+    const bitsOf=a=>{const v=a-(st.plus1?1:0);return Array.from({length:9},(_,i)=>(v>>i)&1)};
+    const draw=()=>{
+      st.addr=clamp(Math.round(st.addr)||1,1,512);store.set('dmx',st);
+      const bits=bitsOf(st.addr),all=[...bits,...Array.from({length:st.n-9},(_,i)=>st.fn[i]?1:0)];
+      $('#dip',root).innerHTML=dipSvg(all,{n:st.n,onUp:st.onUp,label:st.addr,color:st.color,width:'100%'});
+      const parts=bits.map((b,i)=>b?2**i:0).filter(Boolean);
+      $('#dTitle',root).textContent=`Adresse ${st.addr}`;
+      $('#dSub',root).textContent=`Schalter ON: ${bits.map((b,i)=>b?i+1:0).filter(Boolean).join(', ')||'keiner'}`;
+      const end=st.addr+st.ch-1;
+      $('#dStats',root).innerHTML=`<div class="stat"><div class="k">Rechnung</div><div class="v" style="font-size:18px">${parts.join(' + ')||'0'}${st.plus1?' + 1':''} = ${st.addr}</div></div>
+        <div class="stat"><div class="k">Binär (Schalter 9 → 1)</div><div class="v mono" style="font-size:18px">${bits.slice().reverse().join('')}</div></div>
+        <div class="stat"><div class="k">Belegte Kanäle (${st.ch} Kan.)</div><div class="v" style="font-size:18px;color:${end>512?'var(--bad)':'inherit'}">${st.addr}–${end}</div><div class="d">${end>512?'überschreitet 512!':`nächste freie Adresse: ${end+1>512?'–':end+1}`}</div></div>`;
+      $('#addr',root).value=st.addr;
+      // Patch-Liste
+      const rows=[];let a=st.start;for(let i=0;i<st.count;i++){const e=a+st.ch-1;rows.push({i:i+1,a,e,over:e>512});a=e+1}
+      $('#patch',root).innerHTML=`<tr><th>#</th><th class="r">Start</th><th class="r">Ende</th><th>Schalter ON</th><th>DIP</th></tr>`+rows.map(r=>`<tr style="${r.over?'opacity:.55':''}"><td><b>${r.i}</b></td><td class="r"><b>${r.a<=512?r.a:'–'}</b></td><td class="r ${r.over?'':'muted'}" style="${r.over?'color:var(--bad)':''}">${r.e}${r.over?' ⚠':''}</td>
+        <td class="muted">${r.a<=512?bitsOf(r.a).map((b,i)=>b?i+1:0).filter(Boolean).join(', ')||'–':'nächstes Universe'}</td><td style="width:170px">${r.a<=512?dipSvg(bitsOf(r.a),{n:9,onUp:st.onUp,mini:true,color:st.color,width:160}):''}</td></tr>`).join('');
+      // UI-Sync
+      root.querySelectorAll('input[name=n]').forEach(r=>r.checked=+r.value===st.n);
+    };
+    $('#dip',root).addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(!g)return;const i=+g.dataset.i;
+      if(i>=9){st.fn[i-9]=!st.fn[i-9];draw();return}
+      const v=st.addr-(st.plus1?1:0)^(1<<i);const na=v+(st.plus1?1:0);if(na<1||na>512){toast(na<1?'Adresse 0 gibt es bei DMX nicht':'Maximal 512');return}st.addr=na;draw()});
+    root.addEventListener('input',e=>{const t=e.target;
+      if(t.id==='addr'){const v=parseInt(t.value);if(v>=1&&v<=512){st.addr=v;draw()}return}
+      if(['count','ch','start'].includes(t.id)){st.count=clamp(parseInt($('#count',root).value)||1,1,128);st.ch=clamp(parseInt($('#ch',root).value)||1,1,512);st.start=clamp(parseInt($('#start',root).value)||1,1,512);draw()}});
+    root.addEventListener('change',e=>{const t=e.target;if(t.name==='n')st.n=+t.value;if(t.name==='onUp')st.onUp=t.value==='1';if(t.name==='plus1')st.plus1=t.value==='1';if(t.id==='addr')t.value=st.addr;if(['n','onUp','plus1'].includes(t.name))draw()});
+    $('#dec',root).onclick=()=>{st.addr=Math.max(1,st.addr-1);draw()};$('#inc',root).onclick=()=>{st.addr=Math.min(512,st.addr+1);draw()};
+    $$('[data-a]',root).forEach(b=>b.onclick=()=>{st.addr=+b.dataset.a;draw()});
+    $$('[data-col]',root).forEach(b=>b.onclick=()=>{st.color=b.dataset.col;draw()});
+    const curSvg=()=>{const bits=bitsOf(st.addr),all=[...bits,...Array.from({length:st.n-9},(_,i)=>st.fn[i]?1:0)];return dipSvg(all,{n:st.n,onUp:st.onUp,label:st.addr,color:st.color})};
+    $('#svg',root).onclick=()=>download(new Blob([curSvg()],{type:'image/svg+xml'}),`dmx_dip_${st.addr}.svg`);
+    $('#png',root).onclick=()=>{const svg=curSvg(),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=img.width*3;c.height=img.height*3;const x=c.getContext('2d');x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>download(b,`dmx_dip_${st.addr}.png`))};
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+    $('#csv',root).onclick=()=>{let a=st.start;const rows=[['Gerät','Start','Ende','Schalter ON']];for(let i=0;i<st.count;i++){const e=a+st.ch-1;rows.push([i+1,a,e,a<=512?bitsOf(a).map((b,j)=>b?j+1:0).filter(Boolean).join(' '):'']);a=e+1}
+      download(new Blob(['﻿'+rows.map(r=>r.join(';')).join('\r\n')],{type:'text/csv'}),'dmx_patch.csv')};
+    draw();
+  }});
+
 /* ====================================================================
    Glass dropdowns (ersetzt native <select> optisch, Wert bleibt im <select>)
    ==================================================================== */
@@ -2278,7 +2539,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.2 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.3 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');

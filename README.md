@@ -1,6 +1,6 @@
 # AV Toolbox
 
-Dashboard mit 11 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
+Dashboard mit 13 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
 
 | Werkzeug | Funktion |
 |---|---|
@@ -15,6 +15,8 @@ Dashboard mit 11 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **eine
 | Produktionsuhr | Digital, Studio-Uhr (LED-Punkte, 7-Segment) und Analog; Countdown, Stoppuhr, Zeitzonen |
 | Layouts (ATEM SuperSource) | Drag-&-Drop-Editor mit Export als ATEM-Makro-XML |
 | Stinger-Generator | 10 Stile, eigene Formen/Logos/Texturen, Timing, Effekte, Export mit Alpha und Matte |
+| Farbkonverter | HEX, RGB, HSL/HSV, OKLCH, CIELAB, CMYK, YCbCr/YUV, Kelvin, CSS-Farbnamen, RAL Classic, Pantone – jeder Wert in jeden, inkl. Kontrast und ΔE2000 |
+| DMX-DIP-Schalter | DMX-Adresse ↔ DIP-Schalterbild (klickbar), Patch-Liste, Export als PNG/SVG/CSV |
 
 Die aktuelle Version steht oben rechts in der App.
 
