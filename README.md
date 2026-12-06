@@ -1,12 +1,13 @@
 # AV Toolbox
 
-Dashboard mit 13 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
+Dashboard mit 14 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
 
 | Werkzeug | Funktion |
 |---|---|
 | Kabellängen-Rechner | 121 Signaltypen (HDMI, SDI, USB/Thunderbolt, Netzwerk, Glasfaser, Audio, Steuerung, HF …) plus Lautsprecherleitungs-Rechner |
 | Video-Bandbreitenrechner | Unkomprimierte Bandbreite und Auslastung von SDI/HDMI/DP/TB/Netzwerk |
 | Strom- & USV-Rechner | Planungsreserve, Gleichzeitigkeit, Drehstrom-Phasenaufteilung, Spannungsfall, Generator, Wärme, Kosten, USV-Dimensionierung, Bericht |
+| Strom Festinstallation | Stromkreise/Schaltschrank planen: Einschaltstrom je Gerät, Nennstrom und Auslösecharakteristik (B/C/D) prüfen, gestaffeltes Einschalten, Leitungsquerschnitt, Phasenverteilung, Vorsicherung, optionale USV, Bericht für die Elektrofachkraft; Geräte-Bibliothek gemeinsam mit dem Strom- & USV-Rechner |
 | Kabel-Label-Generator | Flag/Wrap/Simple, Brother TZe 6–36 mm, A4/Letter, editierbare Farblegende, PNG-Export für P-touch |
 | Streaming-Bitrate-Rechner | 13 Plattformen (YouTube, Twitch, Kick, Facebook, Instagram, TikTok, LinkedIn, X, Vimeo, IVS, Dacast, Restream, Contribution) |
 | Streaming-XML-Generator | Blackmagic Streaming-XML (ATEM Mini Pro/Extreme, Web Presenter) |

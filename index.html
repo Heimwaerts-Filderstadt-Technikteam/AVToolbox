@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.3">
+<meta name="version" content="2.4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.3</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.4</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -707,6 +707,21 @@ const GEN_SIZES=[2,3,5,8,10,15,20,30,45,60,80,100,150,200,250,330,400,500,630];
 const CROSS=[1.5,2.5,4,6,10,16,25,35,50,70,95];
 const MIN_CROSS={10:1.5,13:1.5,16:1.5,20:2.5,32:4,63:16,125:35,250:95};
 const CEE=[16,32,63,125,250];
+// ---- Gemeinsame Geräte-Bibliothek (Strom- & USV-Rechner + Festinstallation) ----
+const PW_STD_IN=[6,10,13,16,20,25,32,40,50,63];
+const PW_MAIN_IN=[16,20,25,32,35,40,50,63,80,100,125,160];
+const PW_CHAR={B:3,C:5,D:10}; // Vielfaches von In, unterhalb dessen der Leitungsschutzschalter sicher NICHT magnetisch auslöst
+const PW_IZ={1.5:16,2.5:20,4:25,6:32,10:50,16:63,25:80};
+function pwLibrary(){
+  const custom=store.get('pwLib',[]);
+  const base=POWER_PRESETS.map(p=>({cat:p[0],name:p[1],w:p[2],hi:!!p[3],pf:0.9,inr:null,ms:null,builtin:true}));
+  const key=e=>e.cat+'|'+e.name;const over=new Map(custom.map(c=>[key(c),c]));
+  return [...base.map(b=>over.has(key(b))?{...b,...over.get(key(b)),builtin:false,override:true}:b),...custom.filter(c=>!base.some(b=>key(b)===key(c))).map(c=>({...c,builtin:false}))];
+}
+function pwLibSave(entry){const lib=store.get('pwLib',[]);const i=lib.findIndex(c=>c.cat===entry.cat&&c.name===entry.name);if(i>=0)lib[i]=entry;else lib.push(entry);store.set('pwLib',lib)}
+function pwLibDelete(cat,name){store.set('pwLib',store.get('pwLib',[]).filter(c=>!(c.cat===cat&&c.name===name)))}
+// Geschätzter Einschaltstrom (Spitzenwert), wenn kein Datenblattwert hinterlegt ist
+function pwEstInrush(w,pf,hi,U){const I=w/((U||230)*(pf||0.9));return Math.max(5,Math.round(I*(hi?20:10)))}
 app({id:'power',title:'Strom- & USV-Rechner',sub:'Profi-Leistungsplanung: Reserve, Gleichzeitigkeit, Drehstrom-Phasenaufteilung, Spannungsfall, Generator, Wärme, Kosten und USV.',cat:'plan',hue:38,icon:'bolt',
   src:['H2R Gear – Power Consumption Calculator','https://h2rgear.com/tools/power-consumption-calculator/'],
   render(root){
@@ -716,7 +731,7 @@ app({id:'power',title:'Strom- & USV-Rechner',sub:'Profi-Leistungsplanung: Reserv
       upsPf:0.9,rt:15,eff:92,chem:'vrla',dod:80,aging:25,red:'N',bv:12,bah:9,bs:2,bp:1};
     const st=Object.assign(def,store.get('pw2',{}));
     if(!st.items.length&&old&&old.items&&old.items.length){st.items=old.items.map(x=>({n:x.n,w:x.w,q:x.q,div:100,ups:true,ph:'auto',hi:false}))}
-    const cats=['Alle',...new Set(POWER_PRESETS.map(p=>p[0]))];
+    const cats=['Alle',...new Set(pwLibrary().map(e=>e.cat||'Eigene'))];if(!cats.includes(st.cat))st.cat='Alle';
     const num=(id,v,attrs='')=>`<input type="number" id="${id}" value="${v}" ${attrs}>`;
     root.innerHTML=`<div class="split">
       <div>
@@ -732,7 +747,7 @@ app({id:'power',title:'Strom- & USV-Rechner',sub:'Profi-Leistungsplanung: Reserv
           <div class="field"><label>Leistungsfaktor cos φ (Gesamtanlage)</label>${num('pf',st.pf,'step="0.05" min="0.5" max="1"')}<p class="hint">Schaltnetzteile mit PFC ≈ 0,95 · ohne PFC/LED-Licht ≈ 0,6–0,8 · Mischlast ≈ 0,9</p></div>
           <label class="check"><input type="checkbox" id="rule" ${st.rule?'checked':''}> Dauerlast max. 80 % der Absicherung (NEC / Praxis)</label>
         </div>
-        <div class="card mb"><h2>Geräte hinzufügen</h2><p class="sub">Vorlage antippen oder eigenes Gerät anlegen</p>
+        <div class="card mb"><h2>Geräte hinzufügen</h2><p class="sub">Vorlage antippen oder eigenes Gerät anlegen · Bibliothek gemeinsam mit „Strom Festinstallation“</p>
           <div class="field">${seg('pcat',cats,st.cat)}</div>
           <div class="preset-grid" id="presets"></div>
           <div class="divider"></div>
@@ -782,10 +797,10 @@ app({id:'power',title:'Strom- & USV-Rechner',sub:'Profi-Leistungsplanung: Reserv
       </div></div>`;
     const css=document.createElement('style');css.textContent=`.t .cell{height:32px;padding:0 8px;border-radius:8px;font-size:13px}.t td{padding:7px 6px}.t th{padding:8px 6px}.phbar{display:grid;grid-template-columns:44px 1fr 150px;gap:12px;align-items:center;margin-bottom:12px}.phbar .bar{height:10px}.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}.kv:last-child{border-bottom:0}.kv b{font-variant-numeric:tabular-nums;text-align:right}`;root.appendChild(css);
 
-    const renderPresets=()=>{$('#presets',root).innerHTML=POWER_PRESETS.map((p,i)=>(st.cat==='Alle'||p[0]===st.cat)?`<button class="preset" data-i="${i}"><span>${p[1]}${p[3]?' <span title="hoher Einschaltstrom" style="color:var(--warn)">⚡</span>':''}</span><b>${p[2]} W</b></button>`:'').join('')};
+    const renderPresets=()=>{$('#presets',root).innerHTML=pwLibrary().map((p,i)=>(st.cat==='Alle'||(p.cat||'Eigene')===st.cat)?`<button class="preset" data-i="${i}"><span>${esc(p.name)}${p.hi?' <span title="hoher Einschaltstrom" style="color:var(--warn)">⚡</span>':''}${!p.builtin?' <span title="eigenes Gerät" style="color:var(--accent)">●</span>':''}</span><b>${p.w} W</b></button>`:'').join('')};
     const add=(n,w,cat,hi)=>{const ex=st.items.find(x=>x.n===n&&x.w===w);ex?ex.q++:st.items.push({n,w,q:1,div:100,ups:cat!=='Licht',ph:'auto',hi:!!hi});renderItems();calc();toast(`${n} hinzugefügt`)};
-    $('#presets',root).addEventListener('click',e=>{const b=e.target.closest('.preset');if(b){const p=POWER_PRESETS[b.dataset.i];add(p[1],p[2],p[0],p[3])}});
-    $('#cadd',root).onclick=()=>{const n=$('#cn',root).value.trim()||'Eigenes Gerät',w=parseFloat($('#cw',root).value);if(!(w>0))return toast('Bitte Wattzahl eingeben');add(n,w,'',false);$('#cn',root).value='';$('#cw',root).value=''};
+    $('#presets',root).addEventListener('click',e=>{const b=e.target.closest('.preset');if(b){const p=pwLibrary()[b.dataset.i];add(p.name,p.w,p.cat,p.hi)}});
+    $('#cadd',root).onclick=()=>{const n=$('#cn',root).value.trim()||'Eigenes Gerät',w=parseFloat($('#cw',root).value);if(!(w>0))return toast('Bitte Wattzahl eingeben');add(n,w,'',false);if($('#cn',root).value.trim()){pwLibSave({cat:'Eigene',name:n,w,pf:0.9,inr:null,ms:null,hi:false});renderPresets()}$('#cn',root).value='';$('#cw',root).value=''};
     $('#clr',root).onclick=()=>{if(st.items.length&&confirm('Geräteliste leeren?')){st.items=[];renderItems();calc()}};
     $$('[data-r]',root).forEach(b=>b.onclick=()=>{$('#reserve',root).value=b.dataset.r;calc()});
 
@@ -935,6 +950,236 @@ app({id:'power',title:'Strom- & USV-Rechner',sub:'Profi-Leistungsplanung: Reserv
     root.addEventListener('input',e=>{if(!e.target.closest('#items'))calc()});
     root.addEventListener('change',e=>{if(e.target.name==='pcat'){st.cat=rv(root,'pcat');renderPresets()}if(!e.target.closest('#items'))calc()});
     renderPresets();renderItems();calc();
+  }});
+
+/* --------------------------------------------------------------------
+   3b. Festinstallation – Stromkreise, Leitungsschutz, Einschaltstrom
+   -------------------------------------------------------------------- */
+app({id:'power-fixed',title:'Strom Festinstallation',sub:'Stromkreise und Schaltschrank planen: Geräte mit Einschaltstrom, Nennstrom und Auslösecharakteristik (B/C/D) prüfen, Phasen verteilen, optional USV.',cat:'plan',hue:48,icon:'bolt',
+  src:['DIN VDE 0641-11 / EN 60898-1 (Leitungsschutzschalter)','https://www.vde.com/de/'],
+  render(root){
+    const uid=()=>Math.random().toString(36).slice(2,9);
+    const newCircuit=n=>({id:uid(),name:`Stromkreis ${n}`,ph:'L1',In:16,ch:'B',cross:1.5,len:20,mode:'sim',items:[]});
+    const def={name:'Schaltschrank Technik',sys:'3p',v1:230,v3:'400',reserve:20,rule:true,ups:false,cat:'Alle',q:'',sel:null,
+      upsPf:0.9,rt:15,eff:92,dod:80,aging:25,bv:12,bah:9,bs:2,bp:1,circuits:[]};
+    const st=Object.assign(def,store.get('pwf',{}));
+    if(!st.circuits.length)st.circuits=[newCircuit(1)];
+    if(!st.circuits.find(c=>c.id===st.sel))st.sel=st.circuits[0].id;
+    const num=(id,v,attrs='')=>`<input type="number" id="${id}" value="${v}" ${attrs}>`;
+    root.innerHTML=`<style>
+      .cc{border:1px solid var(--border);border-radius:16px;background:var(--panel);padding:16px;margin-bottom:12px;transition:border-color .15s,box-shadow .15s}
+      .cc.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(112,144,255,.15)}
+      .cc-head{display:grid;grid-template-columns:minmax(130px,1.3fr) 96px 78px 88px 96px 80px 40px;gap:8px;align-items:end}
+      @media(max-width:1100px){.cc-head{grid-template-columns:1fr 1fr 1fr}}
+      .cc-head label{font-size:11.5px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px}
+      .cc-head input,.cc-head select{height:36px}
+      .cc .t .cell{height:32px;padding:0 8px;border-radius:8px;font-size:13px}
+      .cc .t td{padding:6px 5px}.cc .t th{padding:7px 5px}
+      .cc-res{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+      .cc-res .kvs{font-size:13px;color:var(--muted)}
+      .cc-res .kvs b{color:var(--text);font-variant-numeric:tabular-nums}
+      .libitem{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px;font-size:13px;margin-bottom:6px}
+    </style>
+    <div class="split">
+      <div>
+        <div class="card mb"><h2>Anlage</h2><p class="sub">Netz, Reserve und Optionen</p>
+          <div class="field"><label>Bezeichnung (Schaltschrank / Unterverteilung)</label><input type="text" id="name" value="${esc(st.name)}"></div>
+          <div class="field"><label>Netz</label>${seg('sys',[['1p','Einphasig 230 V'],['3p','Drehstrom 400/230 V']],st.sys,true)}</div>
+          <div class="field"><label>Planungsreserve</label><div class="row">${num('reserve',st.reserve,'min="0" max="100" class="fit" style="width:84px"')}<div class="btns">${[0,10,20,25,30].map(r=>`<button class="btn sm" data-r="${r}">${r} %</button>`).join('')}</div></div></div>
+          <label class="check"><input type="checkbox" id="rule" ${st.rule?'checked':''}> Dauerlast max. 80 % des Nennstroms</label>
+          <label class="check"><input type="checkbox" id="ups" ${st.ups?'checked':''}> USV einplanen (optional)</label>
+        </div>
+        <div class="card mb"><h2>Geräte-Bibliothek</h2><p class="sub">Gemeinsam mit dem Strom- &amp; USV-Rechner · Klick fügt in den <b>markierten</b> Stromkreis ein</p>
+          <div class="field"><input type="text" id="libq" placeholder="Gerät suchen …" value="${esc(st.q)}"></div>
+          <div class="field" id="libcats"></div>
+          <div class="preset-grid" id="lib" style="max-height:280px"></div>
+          <div class="divider"></div>
+          <div class="lbl mb">Eigenes Gerät / Datenblattwerte speichern</div>
+          <div class="grid g2"><div class="field"><label>Name</label><input type="text" id="nName" placeholder="z. B. LED-Treiber 150 W"></div><div class="field"><label>Kategorie</label><input type="text" id="nCat" placeholder="z. B. Licht" list="pwCats"></div>
+            <div class="field"><label>Leistung (W)</label><input type="number" id="nW" min="0"></div><div class="field"><label>cos φ</label><input type="number" id="nPf" min="0.3" max="1" step="0.05" value="0.9"></div>
+            <div class="field"><label>Einschaltstrom (A Spitze)</label><input type="number" id="nInr" min="0" step="0.5" placeholder="laut Datenblatt"></div><div class="field"><label>Dauer (ms, optional)</label><input type="number" id="nMs" min="0" step="0.1"></div></div>
+          <datalist id="pwCats"></datalist>
+          <button class="btn primary" id="nSave" style="width:100%">${ICON.plus} In Bibliothek speichern</button>
+          <div id="custom" class="mt"></div>
+        </div>
+        <div class="card" id="upsCard"><h2>USV-Parameter</h2><p class="sub">Nur Geräte mit Haken „USV“</p>
+          <div class="field"><label>USV-Typ</label><select id="upsPf">${opts([[1,'Online (VFI), PF 1,0'],[0.9,'Online (VFI), PF 0,9'],[0.7,'Line-Interactive, PF 0,7'],[0.6,'Offline, PF 0,6']],st.upsPf)}</select></div>
+          <div class="grid g2"><div class="field"><label>Überbrückung (min)</label>${num('rt',st.rt,'min="1"')}</div><div class="field"><label>Wirkungsgrad (%)</label>${num('eff',st.eff,'min="50" max="99"')}</div>
+            <div class="field"><label>Entladetiefe (%)</label>${num('dod',st.dod,'min="10" max="100"')}</div><div class="field"><label>Alterungsreserve (%)</label>${num('aging',st.aging,'min="0" max="100"')}</div>
+            <div class="field"><label>Blockspannung (V)</label>${num('bv',st.bv,'min="1"')}</div><div class="field"><label>Ah je Block</label>${num('bah',st.bah,'min="0" step="0.5"')}</div>
+            <div class="field"><label>Blöcke in Reihe</label>${num('bs',st.bs,'min="1"')}</div><div class="field"><label>Stränge parallel</label>${num('bp',st.bp,'min="1"')}</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="grid g4 mb" id="stats"></div>
+        <div class="card mb" id="phases"></div>
+        <div class="row mb" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:18px">Stromkreise</h2>
+          <div class="btns"><button class="btn sm primary" id="addC">${ICON.plus} Stromkreis</button><button class="btn sm" id="save">${ICON.dl} Projekt</button><label class="btn sm" style="cursor:pointer">${ICON.plus} Laden<input type="file" id="load" accept=".json" hidden></label><button class="btn sm" id="csv">${ICON.dl} CSV</button><button class="btn sm" id="rep">${ICON.print} Bericht</button></div></div>
+        <div id="circuits"></div>
+        <div class="card mt" id="board"></div>
+        <div class="card mt" id="upsRes"></div>
+        <p class="hint mt">Prüflogik: Betriebsstrom I<sub>B</sub> ≤ Nennstrom I<sub>n</sub> ≤ Belastbarkeit der Leitung I<sub>z</sub>. Der summierte Einschaltstrom muss unter der sicheren Nicht-Auslöseschwelle bleiben: B &lt; 3 × I<sub>n</sub>, C &lt; 5 × I<sub>n</sub>, D &lt; 10 × I<sub>n</sub> (EN 60898-1). Sehr kurze Spitzen (&lt; 1 ms, typisch bei Schaltnetzteilen) werden oft toleriert – die Prüfung ist bewusst konservativ. Ohne Datenblattwert wird der Einschaltstrom geschätzt (~). I<sub>z</sub> sind Richtwerte für NYM/Kupfer bei üblicher Verlegung. Planungshilfe ohne Gewähr – Auswahl, Schleifenimpedanz/Abschaltbedingung (besonders bei D) und Fehlerstromschutz prüft und verantwortet die Elektrofachkraft (DIN VDE 0100).</p>
+      </div></div>`;
+    const lib=()=>pwLibrary();
+    const phV=()=>230,U3=()=>400;
+    const devI=(d,c)=>c.ph==='3P'?d.w/(Math.sqrt(3)*U3()*(d.pf||0.9)):d.w/(phV()*(d.pf||0.9));
+    const devInr=(d,c)=>d.inr>0?d.inr:pwEstInrush(c.ph==='3P'?d.w/3:d.w,d.pf,d.hi,phV());
+    const cable=a=>PW_IZ[a]||0;
+    function calcCircuit(c){
+      const res=Math.max(0,st.reserve)/100,rule=st.rule?0.8:1;
+      let Ib=0,P=0,inrSim=0,maxUnit=null;
+      c.items.forEach(d=>{const I=devI(d,c)*d.q*(d.div/100);Ib+=I;P+=d.w*d.q*(d.div/100);const ir=devInr(d,c);inrSim+=ir*d.q;if(!maxUnit||ir>maxUnit.ir)maxUnit={ir,I:devI(d,c)}});
+      const inrSeq=maxUnit?maxUnit.ir+Math.max(0,Ib-maxUnit.I):0;
+      const inr=c.mode==='seq'?inrSeq:inrSim;
+      const Ibd=Ib*(1+res),need=Ibd/rule;
+      const InMin=PW_STD_IN.find(n=>n>=need)||null;
+      const charFor=In=>['B','C','D'].find(ch=>inr<PW_CHAR[ch]*In)||null;
+      const curChar=charFor(c.In);
+      const InOk=c.In>=need,charOk=!c.items.length||inr<PW_CHAR[c.ch]*c.In;
+      // Empfehlung: kleinster Nennstrom ≥ Bedarf (mind. aktueller, falls ausreichend) mit mildester passender Charakteristik
+      let rec=null;for(const n of PW_STD_IN){if(n<need)continue;const ch=charFor(n);if(ch){rec={In:n,ch};break}}
+      if(InOk&&curChar)rec={In:c.In,ch:curChar};
+      let altSeq=null;if(c.mode==='sim'&&c.items.length){const cf=In=>['B','C','D'].find(ch=>inrSeq<PW_CHAR[ch]*In);if(c.In>=need&&cf(c.In))altSeq={In:c.In,ch:cf(c.In)};else for(const n of PW_STD_IN){if(n<need)continue;const ch=cf(n);if(ch){altSeq={In:n,ch};break}}}
+      const Iz=cable(c.cross),U=c.ph==='3P'?U3():phV();
+      const dU=(c.ph==='3P'?Math.sqrt(3):2)*c.len*Ib*0.9/(56*c.cross)/U*100;
+      let status,cls;
+      if(!c.items.length){status='Keine Geräte';cls='mute'}
+      else if(InOk&&charOk&&(!rec||rec.ch===c.ch||PW_CHAR[c.ch]>=PW_CHAR[rec.ch])){status=`${c.ch}${c.In} passt`;cls='ok';if(rec&&rec.ch!==c.ch&&PW_CHAR[c.ch]>PW_CHAR[rec.ch])status+=` (${rec.ch}${c.In} würde reichen)`}
+      else if(!rec){status=`Einschaltstrom zu hoch für B/C/D bis 63 A – gestaffelt einschalten, Einschaltstrombegrenzer oder Stromkreis aufteilen`;cls='bad'}
+      else if(rec.In===c.In){status=`Charakteristik ändern: ${c.ch}${c.In} → ${rec.ch}${rec.In}`;cls='warn'}
+      else{status=`Sicherung zu klein: ${c.ch}${c.In} → ${rec.ch}${rec.In}`;cls='bad'}
+      const cableWarn=rec&&Iz&&rec.In>Iz?`Leitung ${String(c.cross).replace('.',',')} mm² nur bis ca. ${Iz} A – für ${rec.In} A größeren Querschnitt oder Last aufteilen`:(Iz&&c.In>Iz?`Gewählte ${c.In} A über Belastbarkeit der Leitung (ca. ${Iz} A)`:'');
+      if(altSeq&&rec&&altSeq.In===rec.In&&altSeq.ch===rec.ch)altSeq=null;
+      return{Ib,Ibd,P,inr,inrSeq,altSeq,need,InMin,rec,status,cls,Iz,dU,cableWarn,charOk,InOk,util:c.In?Ibd/(c.In*rule):0};
+    }
+    // ---------- Bibliothek ----------
+    const renderLib=()=>{const L=lib(),cats=['Alle',...new Set(L.map(e=>e.cat||'Eigene'))];if(!cats.includes(st.cat))st.cat='Alle';
+      $('#libcats',root).innerHTML=seg('libcat',cats,st.cat);$('#pwCats',root).innerHTML=cats.slice(1).map(c=>`<option value="${esc(c)}">`).join('');
+      const q=st.q.trim().toLowerCase();
+      $('#lib',root).innerHTML=L.map((e,i)=>((st.cat==='Alle'||(e.cat||'Eigene')===st.cat)&&(!q||(e.name+' '+e.cat).toLowerCase().includes(q)))?`<button class="preset" data-li="${i}" title="${e.inr?`Einschaltstrom ${e.inr} A (Datenblatt)`:'Einschaltstrom geschätzt'}"><span>${esc(e.name)}${e.hi?' <span style="color:var(--warn)">⚡</span>':''}${!e.builtin?' <span style="color:var(--accent)">●</span>':''}</span><b>${e.w} W</b></button>`:'').join('')||'<div class="muted">Nichts gefunden.</div>';
+      const custom=L.filter(e=>!e.builtin);
+      $('#custom',root).innerHTML=custom.length?`<div class="lbl mb">Eigene / angepasste Geräte (${custom.length})</div>`+custom.map(e=>`<div class="libitem"><span><b>${esc(e.name)}</b> <span class="muted">· ${esc(e.cat||'Eigene')} · ${e.w} W · cos φ ${e.pf||0.9}${e.inr?` · ${e.inr} A Einschalt`:''}</span></span><button class="btn sm" data-edit="${esc(e.cat)}|${esc(e.name)}" title="In Formular laden">✎</button><button class="btn sm" data-del="${esc(e.cat)}|${esc(e.name)}" title="Löschen" style="padding:0 9px">${ICON.trash}</button></div>`).join(''):'';
+    };
+    $('#lib',root).addEventListener('click',e=>{const b=e.target.closest('[data-li]');if(!b)return;const d=lib()[+b.dataset.li],c=st.circuits.find(x=>x.id===st.sel);if(!c)return toast('Erst einen Stromkreis anlegen');
+      const ex=c.items.find(x=>x.n===d.name&&x.w===d.w);if(ex)ex.q++;else c.items.push({n:d.name,w:d.w,q:1,pf:d.pf||0.9,inr:d.inr||0,hi:!!d.hi,div:100,ups:d.cat!=='Licht'});
+      renderCircuits();calc();toast(`${d.name} → ${c.name}`)});
+    $('#custom',root).addEventListener('click',e=>{const b=e.target.closest('[data-del],[data-edit]');if(!b)return;const [cat,name]=(b.dataset.del||b.dataset.edit).split('|');
+      if(b.dataset.del){if(confirm(`„${name}“ aus der Bibliothek löschen?`)){pwLibDelete(cat,name);renderLib()}}
+      else{const d=lib().find(x=>x.cat===cat&&x.name===name);$('#nName',root).value=d.name;$('#nCat',root).value=d.cat;$('#nW',root).value=d.w;$('#nPf',root).value=d.pf||0.9;$('#nInr',root).value=d.inr||'';$('#nMs',root).value=d.ms||''}});
+    $('#nSave',root).onclick=()=>{const name=$('#nName',root).value.trim(),cat=$('#nCat',root).value.trim()||'Eigene',w=parseFloat($('#nW',root).value);
+      if(!name||!(w>0))return toast('Name und Leistung angeben');
+      const base=lib().find(x=>x.cat===cat&&x.name===name);
+      pwLibSave({cat,name,w,pf:clamp(parseFloat($('#nPf',root).value)||0.9,0.3,1),inr:parseFloat($('#nInr',root).value)||null,ms:parseFloat($('#nMs',root).value)||null,hi:base?base.hi:false});
+      ['nName','nW','nInr','nMs'].forEach(k=>$('#'+k,root).value='');renderLib();toast(`${name} gespeichert – auch im Strom- & USV-Rechner verfügbar`)};
+    // ---------- Stromkreise ----------
+    const phOpts=()=>st.sys==='1p'?[['L1','L1']]:[['L1','L1'],['L2','L2'],['L3','L3'],['3P','3~ (400 V)']];
+    function renderCircuits(){
+      $('#circuits',root).innerHTML=st.circuits.map((c,ci)=>`<div class="cc ${c.id===st.sel?'sel':''}" data-c="${c.id}">
+        <div class="cc-head">
+          <div><label>Bezeichnung</label><input type="text" data-cf="name" value="${esc(c.name)}"></div>
+          <div><label>Phase</label><select data-cf="ph">${opts(phOpts(),c.ph)}</select></div>
+          <div><label>Sicherung</label><select data-cf="ch">${opts([['B','B'],['C','C'],['D','D']],c.ch)}</select></div>
+          <div><label>I<sub>n</sub> (A)</label><select data-cf="In">${opts(PW_STD_IN.map(n=>[n,n]),c.In)}</select></div>
+          <div><label>Leitung mm²</label><select data-cf="cross">${opts(Object.keys(PW_IZ).map(a=>[a,String(a).replace('.',',')]),c.cross)}</select></div>
+          <div><label>Länge (m)</label><input type="number" data-cf="len" min="0" value="${c.len}"></div>
+          <div><label>&nbsp;</label><button class="btn sm" data-cdel="${c.id}" title="Stromkreis löschen" style="padding:0 9px;height:36px">${ICON.trash}</button></div>
+        </div>
+        <div class="row mt" style="gap:10px;flex-wrap:wrap;justify-content:space-between">${seg('mode-'+c.id,[['sim','Alle gleichzeitig einschalten'],['seq','Gestaffelt (Sequenzer)']],c.mode)}<span class="hint">${c.id===st.sel?'● Ziel für Geräte aus der Bibliothek':'Klicken, um als Ziel zu markieren'}</span></div>
+        ${c.items.length?`<div style="overflow-x:auto"><table class="t mt" style="min-width:640px"><tr><th>Gerät</th><th class="r">W</th><th>Anz.</th><th class="r">cos φ</th><th class="r" title="Einschaltstrom je Gerät (Spitze)">Einschalt A</th><th class="r">Gleichz. %</th>${st.ups?'<th>USV</th>':''}<th></th></tr>
+          ${c.items.map((d,i)=>`<tr data-i="${i}"><td><input class="cell" type="text" data-f="n" value="${esc(d.n)}" style="min-width:130px"></td>
+            <td><input class="cell" type="number" data-f="w" value="${d.w}" min="0" style="width:70px;text-align:right"></td>
+            <td><span class="qty"><button data-a="m">−</button><input data-f="q" type="number" value="${d.q}" min="1"><button data-a="p">+</button></span></td>
+            <td><input class="cell" type="number" data-f="pf" value="${d.pf}" min="0.3" max="1" step="0.05" style="width:62px;text-align:right"></td>
+            <td><input class="cell" type="number" data-f="inr" value="${d.inr||''}" min="0" step="0.5" placeholder="~${pwEstInrush(c.ph==='3P'?d.w/3:d.w,d.pf,d.hi,230)}" style="width:76px;text-align:right" title="leer = Schätzwert"></td>
+            <td><input class="cell" type="number" data-f="div" value="${d.div}" min="0" max="100" step="5" style="width:62px;text-align:right"></td>
+            ${st.ups?`<td style="text-align:center"><input type="checkbox" data-f="ups" ${d.ups?'checked':''} style="width:18px;height:18px;accent-color:var(--accent)"></td>`:''}
+            <td class="r"><button class="btn sm" data-a="x" style="padding:0 9px">${ICON.trash}</button></td></tr>`).join('')}</table></div>`:'<div class="hint mt">Noch keine Geräte – Stromkreis markieren und links in der Bibliothek anklicken.</div>'}
+        <div class="cc-res" id="res-${c.id}"></div></div>`).join('');
+    }
+    const findC=el=>st.circuits.find(c=>c.id===el.closest('[data-c]').dataset.c);
+    $('#circuits',root).addEventListener('click',e=>{const box=e.target.closest('[data-c]');if(!box)return;const c=findC(e.target);
+      const del=e.target.closest('[data-cdel]');if(del){if(!c.items.length||confirm(`„${c.name}“ löschen?`)){st.circuits=st.circuits.filter(x=>x!==c);if(!st.circuits.length)st.circuits=[newCircuit(1)];if(st.sel===c.id)st.sel=st.circuits[0].id;renderCircuits();calc()}return}
+      const b=e.target.closest('button[data-a]');
+      if(b){const i=+b.closest('tr').dataset.i,a=b.dataset.a;if(a==='p')c.items[i].q++;if(a==='m')c.items[i].q=Math.max(1,c.items[i].q-1);if(a==='x')c.items.splice(i,1);renderCircuits();calc();return}
+      if(st.sel!==c.id&&!e.target.closest('input,select,.gsel,.seg')){st.sel=c.id;renderCircuits();calc()}});
+    $('#circuits',root).addEventListener('input',e=>{const t=e.target;if(!t.closest('[data-c]'))return;const c=findC(t);
+      if(t.dataset.cf){const k=t.dataset.cf;c[k]=['In','len','cross'].includes(k)?parseFloat(t.value)||0:t.value;st.sel=c.id;calc();return}
+      if(t.name&&t.name.startsWith('mode-')){c.mode=t.value;calc();return}
+      const f=t.dataset.f;if(!f)return;const d=c.items[+t.closest('tr').dataset.i];
+      if(f==='n')d.n=t.value;else if(f==='ups')d.ups=t.checked;else if(f==='q')d.q=Math.max(1,parseInt(t.value)||1);else if(f==='div')d.div=clamp(parseFloat(t.value)||0,0,100);else d[f]=Math.max(0,parseFloat(t.value)||0);
+      if(f==='pf'&&!d.pf)d.pf=0.9;calc()});
+    $('#circuits',root).addEventListener('change',e=>{const t=e.target;if(t.name&&t.name.startsWith('mode-')){findC(t).mode=t.value;calc()}});
+    $('#addC',root).onclick=()=>{const c=newCircuit(st.circuits.length+1);if(st.sys==='3p'){const ph=['L1','L2','L3'];c.ph=ph[st.circuits.length%3]}st.circuits.push(c);st.sel=c.id;renderCircuits();calc();
+      $(`[data-c="${c.id}"]`,root).scrollIntoView({behavior:'smooth',block:'center'})};
+    // ---------- Berechnung & Ausgabe ----------
+    let R=[];
+    function calc(){
+      const prevSys=st.sys;
+      st.name=$('#name',root).value;st.sys=rv(root,'sys');st.rule=$('#rule',root).checked;st.ups=$('#ups',root).checked;
+      ['reserve','rt','eff','dod','aging','bv','bah','bs','bp'].forEach(k=>{const v=parseFloat($('#'+k,root).value);st[k]=isNaN(v)?0:v});st.upsPf=parseFloat($('#upsPf',root).value)||0.9;
+      if(prevSys!==st.sys){if(st.sys==='1p')st.circuits.forEach(c=>c.ph='L1');renderCircuits()}
+      if(!!$('#circuits [data-f="ups"]',root)!==st.ups&&st.circuits.some(c=>c.items.length))renderCircuits();
+      store.set('pwf',st);$('#upsCard',root).style.display=st.ups?'':'none';
+      R=st.circuits.map(c=>({c,r:calcCircuit(c)}));
+      const res=Math.max(0,st.reserve)/100,rule=st.rule?0.8:1;
+      R.forEach(({c,r})=>{const el=$('#res-'+c.id,root);if(!el)return;
+        el.innerHTML=c.items.length?`<span class="pill ${r.cls}">${esc(r.status)}</span>
+          <span class="kvs">I<sub>B</sub> <b>${nf(r.Ib,2)} A</b> · mit Reserve <b>${nf(r.Ibd,2)} A</b> · Einschalt <b>${nf(r.inr,0)} A</b>${c.mode==='seq'?' (gestaffelt)':''} · Auslastung <b style="color:${r.util>1?'var(--bad)':r.util>.85?'var(--warn)':'inherit'}">${nf(r.util*100)} %</b> · ΔU <b style="color:${r.dU>3?'var(--warn)':'inherit'}">${nf(r.dU,1)} %</b></span>
+          ${r.cls!=='ok'&&r.altSeq?`<span class="pill ok">Alternative: gestaffelt einschalten → ${r.altSeq.ch}${r.altSeq.In} reicht (Einschalt ≈ ${nf(r.inrSeq,0)} A)</span>`:''}
+          ${r.cableWarn?`<span class="pill warn">${esc(r.cableWarn)}</span>`:''}${(r.rec&&r.rec.ch==='D')||c.ch==='D'?'<span class="pill mute">D: Schleifenimpedanz/Abschaltbedingung prüfen lassen</span>':''}`:'<span class="hint">Noch keine Geräte.</span>'});
+      // Phasen
+      const ph={L1:0,L2:0,L3:0};let Ptot=0;
+      R.forEach(({c,r})=>{Ptot+=r.P;if(c.ph==='3P'){['L1','L2','L3'].forEach(p=>ph[p]+=r.Ib)}else ph[c.ph]+=r.Ib});
+      const phs=st.sys==='1p'?['L1']:['L1','L2','L3'],Imax=Math.max(...phs.map(p=>ph[p]));
+      const maxIn=Math.max(...st.circuits.map(c=>c.In));
+      const needMain=Math.max(Imax*(1+res)/rule,maxIn*1.6),main=PW_MAIN_IN.find(n=>n>=needMain);
+      const mx=Math.max(...phs.map(p=>ph[p])),mn=Math.min(...phs.map(p=>ph[p]));
+      const issues=R.filter(x=>x.c.items.length&&x.r.cls!=='ok').length;
+      $('#stats',root).innerHTML=`<div class="stat"><div class="k">Leistung</div><div class="v">${nf(Ptot)}<small>W</small></div><div class="d">inkl. Gleichzeitigkeit</div></div>
+        <div class="stat"><div class="k">Max. Phasenstrom</div><div class="v">${nf(Imax,1)}<small>A</small></div><div class="d">ohne Reserve</div></div>
+        <div class="stat hl"><div class="k">Vorsicherung (Empf.)</div><div class="v">${main||'> 160'}<small>A</small></div><div class="d">inkl. ${nf(st.reserve)} % Reserve und Selektivität</div></div>
+        <div class="stat"><div class="k">Stromkreise</div><div class="v" style="color:${issues?'var(--warn)':'var(--ok)'}">${st.circuits.length}</div><div class="d">${issues?`${issues} mit Handlungsbedarf`:'alle in Ordnung'}</div></div>`;
+      $('#phases',root).innerHTML=st.sys==='1p'?`<h2>Einspeisung</h2><p class="sub">Einphasig 230 V</p><div class="kv"><span>Summe Betriebsstrom</span><b>${nf(ph.L1,2)} A</b></div>`:
+        `<div class="card-title"><div><h2>Phasenverteilung</h2><p class="sub" style="margin:4px 0 0">Summe der Betriebsströme je Außenleiter</p></div>${mx-mn>20?'<span class="pill warn">Schieflast > 20 A</span>':''}</div>`+
+        phs.map(p=>{const r=main?ph[p]*(1+res)/(main*rule):0;return `<div class="row mb" style="gap:12px"><b class="fit" style="width:28px">${p}</b><div class="bar ${r>1?'bad':r>.85?'warn':'ok'}"><i style="width:${Math.min(100,r*100)}%"></i></div><span class="fit tnum muted" style="width:150px;text-align:right">${nf(ph[p],2)} A · ${nf(ph[p]*230)} W</span></div>`}).join('')+
+        `<div class="kv"><span>Schieflast (max − min)</span><b>${nf(mx-mn,2)} A</b></div>`;
+      // Schaltschrank-Übersicht
+      $('#board',root).innerHTML=`<h2>Schaltschrank-Übersicht</h2><p class="sub">Für die Elektrofachkraft: Ist-Bestückung und Empfehlung je Stromkreis</p><div style="overflow-x:auto"><table class="t" style="min-width:680px"><tr><th>Stromkreis</th><th>Phase</th><th class="r">I<sub>B</sub></th><th class="r">Einschalt</th><th>Ist</th><th>Empfehlung</th><th>Leitung</th><th>Status</th></tr>
+        ${R.map(({c,r})=>`<tr><td><b>${esc(c.name)}</b></td><td>${c.ph==='3P'?'3~':c.ph}</td><td class="r">${nf(r.Ibd,1)} A</td><td class="r">${c.items.length?nf(r.inr,0)+' A':'–'}</td><td><b>${c.ch}${c.In}</b></td>
+          <td><b>${c.items.length?(r.rec?`${r.rec.ch}${r.rec.In}`:'–'):'–'}</b></td><td class="muted">${String(c.cross).replace('.',',')} mm² (≈ ${r.Iz} A)</td><td><span class="pill ${r.cls}">${r.cls==='ok'?'OK':r.cls==='warn'?'Charakteristik':r.cls==='bad'?'Ändern':'leer'}</span></td></tr>`).join('')}</table></div>`;
+      // USV
+      if(st.ups){const Pu=R.reduce((a,{c})=>a+c.items.filter(d=>d.ups).reduce((s,d)=>s+d.w*d.q*d.div/100,0),0),Pud=Pu*(1+res),need=Math.max(Pud/st.upsPf,Pud/0.9),ups=UPS_SIZES.find(s=>s>=need);
+        const eff=clamp(st.eff,50,99)/100,dod=clamp(st.dod,10,100)/100,aging=st.aging/100,bankV=st.bv*Math.max(1,st.bs),bankAh=st.bah*Math.max(1,st.bp),Ib=Pu/(eff*bankV||1);
+        const needAh=Ib?Ib*20*Math.pow((st.rt/60)/20,1/1.15)*(1+aging)/dod:0,rtNew=Ib?20*Math.pow(bankAh*dod/(Ib*20),1.15)*60:0;
+        $('#upsRes',root).style.display='';$('#upsRes',root).innerHTML=`<h2>USV</h2><p class="sub">${R.reduce((a,{c})=>a+c.items.filter(d=>d.ups).length,0)} Positionen an der USV</p><div class="grid g3">
+          <div class="stat hl"><div class="k">Empfohlene USV</div><div class="v">${Pu?(ups?nf(ups):'> 80.000'):'–'}<small>VA</small></div><div class="d">min. ${nf(need)} VA / ${nf(Pud)} W</div></div>
+          <div class="stat"><div class="k">Batterie für ${nf(st.rt)} min</div><div class="v">${nf(needAh*bankV)}<small>Wh</small></div><div class="d">≈ ${nf(needAh,1)} Ah @ ${nf(bankV)} V</div></div>
+          <div class="stat"><div class="k">Laufzeit Bank</div><div class="v">${Pu?(rtNew>600?'> 10 h':nf(rtNew,0)):'–'}<small>${Pu&&rtNew<=600?'min':''}</small></div><div class="d">${st.bs}× ${st.bv} V · ${st.bp} Strang · ${nf(bankV*bankAh)} Wh</div></div></div>
+          <p class="hint mt">Die USV-Zuleitung braucht eine eigene Absicherung nach Herstellerangabe (Einschalt- und Ladestrom der USV beachten).</p>`}
+      else $('#upsRes',root).style.display='none';
+    }
+    // ---------- Export ----------
+    const csvEsc=v=>`"${String(v).replace(/"/g,'""')}"`;
+    $('#csv',root).onclick=()=>{const rows=[['Stromkreis','Phase','Ist','Empfehlung','Status','IB mit Reserve (A)','Einschaltstrom (A)','Leitung (mm²)','Länge (m)','Gerät','Anzahl','Watt','cos φ','Einschalt je Gerät (A)','Gleichzeitigkeit %']];
+      R.forEach(({c,r})=>{const head=[c.name,c.ph,c.ch+c.In,r.rec?r.rec.ch+r.rec.In:'',r.status,nf(r.Ibd,2),nf(r.inr,0),c.cross,c.len];
+        if(!c.items.length)rows.push([...head,'','','','','',''].map(String));else c.items.forEach(d=>rows.push([...head,d.n,d.q,d.w,d.pf,d.inr||('~'+pwEstInrush(c.ph==='3P'?d.w/3:d.w,d.pf,d.hi,230)),d.div]))});
+      download(new Blob(['﻿'+rows.map(r=>r.map(csvEsc).join(';')).join('\r\n')],{type:'text/csv'}),`${slug(st.name)}_stromkreise.csv`)};
+    $('#save',root).onclick=()=>download(new Blob([JSON.stringify({type:'avtoolbox-power-fixed',version:1,data:st,library:store.get('pwLib',[])},null,2)],{type:'application/json'}),`${slug(st.name)}.festinstallation.json`);
+    $('#load',root).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.data||!Array.isArray(j.data.circuits))throw 0;
+      if(Array.isArray(j.library))j.library.forEach(pwLibSave);store.set('pwf',j.data);toast('Projekt geladen');route()}catch(err){toast('Datei nicht lesbar')}};
+    $('#rep',root).onclick=()=>{const td='style="padding:4px 7px;border-bottom:1px solid #ddd"',tdr='style="padding:4px 7px;border-bottom:1px solid #ddd;text-align:right"';
+      const html=`<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10.5pt;width:180mm">
+        <h1 style="font-size:19pt;margin:0 0 4px">${esc(st.name)}</h1><div style="color:#666;margin-bottom:12px">Stromkreis- und Leitungsschutzplanung · ${new Date().toLocaleString('de-DE')} · AV Toolbox · Netz: ${st.sys==='1p'?'230 V':'400/230 V'} · Reserve ${nf(st.reserve)} %${st.rule?' · Dauerlast ≤ 80 %':''}</div>
+        <table style="width:100%;border-collapse:collapse;font-size:9.5pt"><tr style="background:#f2f2f2"><th ${td}>Stromkreis</th><th ${td}>Phase</th><th ${tdr}>I<sub>B</sub></th><th ${tdr}>Einschalt</th><th ${td}>Ist</th><th ${td}>Empfehlung</th><th ${td}>Leitung</th><th ${td}>Hinweis</th></tr>
+        ${R.map(({c,r})=>`<tr><td ${td}><b>${esc(c.name)}</b></td><td ${td}>${c.ph==='3P'?'3~':c.ph}</td><td ${tdr}>${nf(r.Ibd,1)} A</td><td ${tdr}>${c.items.length?nf(r.inr,0)+' A':'–'}</td><td ${td}><b>${c.ch}${c.In}</b></td><td ${td}><b>${r.rec?r.rec.ch+r.rec.In:'–'}</b></td><td ${td}>${String(c.cross).replace('.',',')} mm², ${nf(c.len)} m</td><td ${td}>${esc(r.status)}${r.cls!=='ok'&&r.altSeq?`<br>Alternative: gestaffelt einschalten → ${r.altSeq.ch}${r.altSeq.In}`:''}${r.cableWarn?'<br>'+esc(r.cableWarn):''}</td></tr>`).join('')}</table>
+        ${R.filter(x=>x.c.items.length).map(({c})=>`<h2 style="font-size:12pt;margin:14px 0 4px">${esc(c.name)} – ${c.ph==='3P'?'Drehstrom':c.ph} · ${c.mode==='seq'?'gestaffelt eingeschaltet':'gleichzeitig eingeschaltet'}</h2><table style="width:100%;border-collapse:collapse;font-size:9pt"><tr style="background:#f7f7f7"><th ${td}>Gerät</th><th ${tdr}>Anz.</th><th ${tdr}>W</th><th ${tdr}>cos φ</th><th ${tdr}>Einschalt je Gerät</th><th ${tdr}>Gleichz.</th></tr>
+          ${c.items.map(d=>`<tr><td ${td}>${esc(d.n)}</td><td ${tdr}>${d.q}</td><td ${tdr}>${nfa(d.w)}</td><td ${tdr}>${d.pf}</td><td ${tdr}>${d.inr?d.inr+' A':'≈ '+pwEstInrush(c.ph==='3P'?d.w/3:d.w,d.pf,d.hi,230)+' A (geschätzt)'}</td><td ${tdr}>${d.div} %</td></tr>`).join('')}</table>`).join('')}
+        <p style="color:#666;font-size:8.5pt;margin-top:14px">Prüfung: I<sub>B</sub> ≤ I<sub>n</sub> ≤ I<sub>z</sub>; Einschaltstrom unter der Nicht-Auslöseschwelle (B 3×, C 5×, D 10× I<sub>n</sub>, EN 60898-1). Planungshilfe ohne Gewähr. Auswahl der Schutzorgane, Schleifenimpedanz, Abschaltbedingungen und Fehlerstromschutz prüft die Elektrofachkraft nach DIN VDE 0100.</p></div>`;
+      $('#printArea').innerHTML=html;let ps=$('#printPage');if(!ps){ps=document.createElement('style');ps.id='printPage';document.head.appendChild(ps)}ps.textContent='@media print{@page{size:A4;margin:14mm}}';setTimeout(()=>window.print(),100)};
+    $$('[data-r]',root).forEach(b=>b.onclick=()=>{$('#reserve',root).value=b.dataset.r;calc()});
+    root.addEventListener('input',e=>{if(e.target.id==='libq'){st.q=e.target.value;renderLib();return}if(e.target.closest('#circuits')||e.target.closest('#custom')||/^n[A-Z]/.test(e.target.id))return;calc()});
+    root.addEventListener('change',e=>{if(e.target.name==='libcat'){st.cat=e.target.value;store.set('pwf',st);renderLib();return}if(e.target.closest('#circuits')||/^n[A-Z]/.test(e.target.id))return;calc()});
+    renderLib();renderCircuits();calc();
   }});
 
 /* --------------------------------------------------------------------
@@ -2539,7 +2784,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.3 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.4 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
