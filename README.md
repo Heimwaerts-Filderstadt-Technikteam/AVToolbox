@@ -1,6 +1,6 @@
 # AV Toolbox
 
-Dashboard mit 14 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
+Dashboard mit 18 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
 
 | Werkzeug | Funktion |
 |---|---|
@@ -18,6 +18,10 @@ Dashboard mit 14 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **eine
 | Stinger-Generator | 10 Stile, eigene Formen/Logos/Texturen, Timing, Effekte, Export mit Alpha und Matte |
 | Farbkonverter | HEX, RGB, HSL/HSV, OKLCH, CIELAB, CMYK, YCbCr/YUV, Kelvin, CSS-Farbnamen, RAL Classic, Pantone – jeder Wert in jeden, inkl. Kontrast und ΔE2000 |
 | DMX-DIP-Schalter | DMX-Adresse ↔ DIP-Schalterbild (klickbar), Patch-Liste, Export als PNG/SVG/CSV |
+| Brennweiten- & Sensor-Rechner | 32 Sensorgrößen (Mittelformat bis 1/3″, inkl. Kino-Sensoren), Crop, äquivalente Brennweite/Blende, Bildwinkel, Schärfentiefe, optimaler Speed Booster/Extender, Bajonett-Adapter über Auflagemaß |
+| Beamer- & Projektionsrechner | Abstand ↔ Bildgröße, Leuchtdichte (cd/m², fL), Beleuchtungsstärke, Kontrast bei Umgebungslicht (ANSI/INFOCOMM 3M), benötigte Lumen, Lens Shift, Betrachtungsabstand, Edge Blending |
+| Blenden- & Belichtungsrechner | f-Stop ↔ T-Stop, Blendenreihen, Blendenabstand, Lichtwert (EV), ND-Filter, Shutter Angle ↔ Verschlusszeit, Telekonverter/Speed Booster |
+| AV-Maße-Umrechner | mm ↔ Pixel ↔ Zoll (DPI/PPI), Bildschirm-/Leinwandgrößen, PPI, LED-Wand (Pitch, Kabinette, Leistung, Ports), Höheneinheiten, Seitenverhältnis |
 
 Die aktuelle Version steht oben rechts in der App.
 

@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.4">
+<meta name="version" content="2.5">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.4</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.5</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -2715,6 +2715,329 @@ app({id:'dmx',title:'DMX-DIP-Schalter',sub:'DMX-Adresse eingeben und als DIP-Sch
     draw();
   }});
 
+/* --------------------------------------------------------------------
+   14. Brennweite, Sensorgrößen & Adapter
+   -------------------------------------------------------------------- */
+ICON.lens=I('<circle cx="12" cy="12" r="10"/><path d="m14.3 8 5.7 9.9M9.7 8h11.5M7.4 12l5.7-9.9M9.7 16 4 6.1M14.3 16H2.8M16.6 12l-5.7 9.9"/>');
+ICON.projector=I('<rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="15" cy="12" r="3"/><path d="M6 11h3M6 17v2M18 17v2"/>');
+ICON.fstop=I('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6M22 12h-6M12 22v-6M2 12h6"/>');
+ICON.measure=I('<path d="M2 17 17 2l5 5L7 22z"/><path d="m6 13 2 2M9 10l2 2M12 7l2 2M15 4l2 2"/>');
+const SENSORS=[
+  ['Mittelformat','Mittelformat 6×7 (Film)',70,56],['Mittelformat','Mittelformat 6×6 (Film)',56,56],['Mittelformat','Mittelformat 645 (Film)',56,41.5],
+  ['Mittelformat','Phase One IQ4 / Hasselblad H6D-100c',53.4,40.0],['Mittelformat','ARRI ALEXA 65',54.12,25.58],['Mittelformat','Fujifilm GFX / Hasselblad X (44×33)',43.8,32.9],
+  ['Vollformat','RED V-RAPTOR 8K VV',40.96,21.6],['Vollformat','ARRI ALEXA LF (Open Gate)',36.7,25.54],['Vollformat','Sony VENICE 2 (8.6K)',36.2,24.1],['Vollformat','Vollformat / Kleinbild 36×24',36,24],
+  ['APS-H / S35','Canon APS-H',28.7,19.0],['APS-H / S35','ARRI ALEXA Mini (Open Gate)',28.25,18.17],['APS-H / S35','ARRI ALEXA 35 (Open Gate)',27.99,19.22],['APS-H / S35','RED KOMODO 6K / Blackmagic URSA 12K',27.03,14.26],
+  ['APS-H / S35','Canon C70 / C300 III (S35)',26.2,13.8],['APS-H / S35','Super 35 (4-Perf Full Aperture)',24.89,18.66],['APS-H / S35','Super 35 (3-Perf 16:9)',24.89,14.0],
+  ['APS-C','APS-C (Sony, Nikon, Fujifilm)',23.5,15.6],['APS-C','Blackmagic Pocket 6K (S35)',23.1,12.99],['APS-C','APS-C Canon',22.3,14.9],
+  ['MFT & kleiner','Blackmagic Pocket 4K (MFT)',18.96,10.0],['MFT & kleiner','Micro Four Thirds',17.3,13.0],['MFT & kleiner','1 Zoll',13.2,8.8],['MFT & kleiner','Super 16',12.52,7.41],
+  ['MFT & kleiner','16 mm Film',10.26,7.49],['MFT & kleiner','1/1.3 Zoll (Smartphone)',9.6,7.2],['MFT & kleiner','2/3 Zoll (Broadcast B4)',9.59,5.39],['MFT & kleiner','1/1.7 Zoll',7.6,5.7],
+  ['MFT & kleiner','1/2 Zoll (Broadcast)',6.97,3.92],['MFT & kleiner','1/2.3 Zoll (Action-Cam)',6.17,4.55],['MFT & kleiner','1/2.8 Zoll (PTZ)',5.57,3.13],['MFT & kleiner','1/3 Zoll',4.8,3.6],
+];
+const MOUNTS=[['Canon EF / EF-S',44.0],['Canon RF',20.0],['Canon FD',42.0],['Nikon F',46.5],['Nikon Z',16.0],['Sony E / FE',18.0],['Sony A',44.5],['L-Mount',20.0],['Micro Four Thirds',19.25],
+  ['Fujifilm X',17.7],['Fujifilm G',26.7],['Hasselblad XCD',20.0],['Leica M',27.8],['Leica R',47.0],['Pentax K',45.46],['M42',45.46],['Olympus OM',46.0],['Contax/Yashica',45.5],
+  ['Minolta MD',43.5],['ARRI PL',52.0],['ARRI LPL',44.0],['B4 (Broadcast)',48.0],['C-Mount',17.526],['Sony FZ',19.0]];
+const REDUCERS=[0.58,0.64,0.71,0.78],EXPANDERS=[1.4,2.0];
+const FF_DIAG=Math.hypot(36,24);
+const sDiag=s=>Math.hypot(s[2],s[3]);
+function optimalAdapter(lensCircle,sensorDiag){const need=sensorDiag/lensCircle;
+  if(need>1.001){const e=EXPANDERS.find(x=>x>=need-0.001);return e?{k:e,type:'exp',txt:`Telekonverter/Extender ${nfa(e,1)}× (Bildkreis zu klein)`}:{k:2,type:'exp',txt:`Bildkreis deutlich zu klein – auch mit 2× Extender Vignettierung`}}
+  const r=REDUCERS.filter(x=>x>=need-0.001).sort((a,b)=>a-b)[0];return r?{k:r,type:'red',txt:`Speed Booster ${nfa(r,2)}× (+${nf(-2*Math.log2(r),1)} Blenden)`}:{k:1,type:'none',txt:'Kein Adapter mit Optik nötig'}}
+app({id:'lens',title:'Brennweiten- & Sensor-Rechner',sub:'Objektive auf andere Sensorgrößen umrechnen: Crop, äquivalente Brennweite und Blende, Bildwinkel, Schärfentiefe, Speed Booster und Bajonett-Adapter.',cat:'signal',hue:190,icon:'lens',
+  src:['Canon Lens Simulator (Vorbild)','https://lenssimulator-cna.academy.canon.de/en'],
+  render(root){
+    const st=Object.assign({f:50,N:2.8,lensFmt:9,circle:0,sensor:21,ref:9,adapter:'auto',dist:3,srcMount:'Canon EF / EF-S',dstMount:'Micro Four Thirds'},store.get('lens',{}));
+    const sOpts=SENSORS.map((s,i)=>[i,`${s[1]} – ${nfa(s[2],2)}×${nfa(s[3],2)} mm`]);
+    root.innerHTML=`<div class="split">
+      <div><div class="card mb"><h2>Objektiv</h2><p class="sub">Brennweite, Blende und Format, für das es gerechnet ist</p>
+          <div class="grid g2"><div class="field"><label>Brennweite (mm)</label><input type="number" id="f" min="1" step="1" value="${st.f}"></div><div class="field"><label>Blende (f/)</label><input type="number" id="N" min="0.7" step="0.1" value="${st.N}"></div></div>
+          <div class="field"><label>Objektiv-Format (Bildkreis)</label><select id="lensFmt">${opts(sOpts,st.lensFmt)}</select></div>
+          <div class="field"><label>Eigener Bildkreis (mm, optional)</label><input type="number" id="circle" min="0" step="0.1" value="${st.circle||''}" placeholder="leer = aus Format"></div></div>
+        <div class="card mb"><h2>Kamera &amp; Adapter</h2><p class="sub">Zielsensor und optische Adaption</p>
+          <div class="field"><label>Zielsensor</label><select id="sensor">${opts(sOpts,st.sensor)}</select></div>
+          <div class="field"><label>Adapter-Optik</label><select id="adapter">${opts([['auto','Automatisch optimal'],['1','Ohne Optik (reiner Adapter)'],...REDUCERS.map(r=>[r,`Speed Booster ${nfa(r,2)}×`]),...EXPANDERS.map(e=>[e,`Telekonverter / Extender ${nfa(e,1)}×`])],st.adapter)}</select></div>
+          <div class="field"><label>Vergleichssensor (Äquivalenzwerte)</label><select id="ref">${opts(sOpts,st.ref)}</select></div>
+          <div class="field"><label>Motivabstand (m)</label><input type="number" id="dist" min="0.1" step="0.1" value="${st.dist}"></div></div>
+        <div class="card"><h2>Bajonett-Adapter</h2><p class="sub">Passt ein Objektiv-Bajonett an die Kamera? (Auflagemaß)</p>
+          <div class="grid g2"><div class="field"><label>Objektiv</label><select id="srcMount">${opts(MOUNTS.map(m=>[m[0],`${m[0]} (${nfa(m[1],2)} mm)`]),st.srcMount)}</select></div>
+            <div class="field"><label>Kamera</label><select id="dstMount">${opts(MOUNTS.map(m=>[m[0],`${m[0]} (${nfa(m[1],2)} mm)`]),st.dstMount)}</select></div></div>
+          <div id="mountRes"></div></div></div>
+      <div><div class="grid g4 mb" id="stats"></div>
+        <div class="grid g2 mb"><div class="card"><h2>Bildausschnitt</h2><p class="sub" id="frameSub"></p><canvas id="scene" style="width:100%;border-radius:12px;display:block"></canvas></div>
+          <div class="card"><h2>Sensoren &amp; Bildkreis</h2><p class="sub">Maßstabsgetreu · gestrichelt = Bildkreis nach Adapter</p><canvas id="sens" style="width:100%;border-radius:12px;display:block"></canvas></div></div>
+        <div class="card mb" id="detail"></div>
+        <div class="card"><h2>Alle Sensoren im Vergleich</h2><p class="sub">Gleiches Objektiv ohne Adapter-Optik · plus jeweils optimaler Adapter</p><div style="overflow-x:auto"><table class="t" id="tbl" style="min-width:760px"></table></div></div>
+      </div></div>`;
+    const fov=(d,f)=>2*Math.atan(d/(2*f))*180/Math.PI;
+    const draw=()=>{
+      ['f','N','circle','dist'].forEach(k=>st[k]=parseFloat($('#'+k,root).value)||0);['lensFmt','sensor','ref'].forEach(k=>st[k]=+$('#'+k,root).value);
+      st.adapter=$('#adapter',root).value;st.srcMount=$('#srcMount',root).value;st.dstMount=$('#dstMount',root).value;store.set('lens',st);
+      const L=SENSORS[st.lensFmt],S=SENSORS[st.sensor],Rf=SENSORS[st.ref];const circle=st.circle>0?st.circle:sDiag(L),sd=sDiag(S);
+      const opt=optimalAdapter(circle,sd);const k=st.adapter==='auto'?opt.k:parseFloat(st.adapter);
+      const fe=st.f*k,Ne=st.N*k,crop=FF_DIAG/sd,cropRef=FF_DIAG/sDiag(Rf),rel=cropRef?crop/cropRef:1;
+      const proj=circle*k,cov=proj/sd;const covTxt=cov>=1?'volle Abdeckung':cov>=0.93?'leichte Eckvignettierung':cov>=0.8?'starke Vignettierung':'Bildkreis zu klein';
+      const covCls=cov>=1?'ok':cov>=0.93?'warn':'bad';
+      const h=fov(S[2],fe),v=fov(S[3],fe),dg=fov(sd,fe);
+      const c=sd/1500,Hy=fe*fe/(Ne*c)+fe,s=st.dist*1000,near=s*(Hy-fe)/(Hy+s-2*fe),far=s<Hy?s*(Hy-fe)/(Hy-s):Infinity;
+      const fw=S[2]/fe*st.dist,fh=S[3]/fe*st.dist;
+      $('#stats',root).innerHTML=`<div class="stat hl"><div class="k">Effektiv</div><div class="v">${nfa(fe,1)}<small>mm</small></div><div class="d">f/${nfa(Ne,2)} ${k!==1?`· ${k<1?'+':''}${nf(-2*Math.log2(k),1)} Blenden`:''}</div></div>
+        <div class="stat"><div class="k">Crop-Faktor</div><div class="v">${nf(crop,2)}×</div><div class="d">zu Vollformat · ${nf(rel,2)}× zu ${esc(Rf[1].split(' (')[0].split(' –')[0])}</div></div>
+        <div class="stat"><div class="k">Äquivalent (${esc(Rf[1].split(' /')[0].split(' (')[0])})</div><div class="v">${nf(fe*rel,0)}<small>mm</small></div><div class="d">f/${nfa(Ne*rel,1)} gleiche Schärfentiefe</div></div>
+        <div class="stat"><div class="k">Bildkreis</div><div class="v" style="color:var(--${covCls})">${nf(cov*100)}<small>%</small></div><div class="d">${covTxt}</div></div>`;
+      $('#detail',root).innerHTML=`<h2>Details</h2><p class="sub">${esc(L[1].split(' –')[0])}-Objektiv ${nfa(st.f)} mm f/${nfa(st.N)} an ${esc(S[1])}</p><div class="grid g2">
+        <div><div class="kv"><span>Adapter</span><b>${k===1?'ohne Optik':k<1?`Speed Booster ${nfa(k,2)}×`:`Extender ${nfa(k,1)}×`}</b></div><div class="kv"><span>Optimal wäre</span><b>${opt.txt}</b></div>
+          <div class="kv"><span>Bildkreis nach Adapter</span><b>${nf(proj,1)} mm (Sensor-Diagonale ${nf(sd,1)} mm)</b></div><div class="kv"><span>Bildwinkel H × V (diag.)</span><b>${nf(h,1)}° × ${nf(v,1)}° (${nf(dg,1)}°)</b></div>
+          <div class="kv"><span>Bildfeld bei ${nfa(st.dist)} m</span><b>${nf(fw,2)} × ${nf(fh,2)} m</b></div></div>
+        <div><div class="kv"><span>Schärfentiefe</span><b>${far===Infinity?`${nf(near/1000,2)} m – ∞`:`${nf(near/1000,2)} – ${nf(far/1000,2)} m (${nf((far-near)/1000,2)} m)`}</b></div>
+          <div class="kv"><span>Hyperfokale Distanz</span><b>${nf(Hy/1000,2)} m</b></div><div class="kv"><span>Zerstreuungskreis</span><b>${nf(c*1000,1)} µm (Diagonale/1500)</b></div>
+          <div class="kv"><span>Gleicher Ausschnitt auf ${esc(Rf[1].split(' –')[0])}</span><b>${nf(fe*rel,1)} mm bei f/${nfa(Ne*rel,1)}</b></div>
+          <div class="kv"><span>Belichtung</span><b>f/${nfa(Ne,2)} (Äquivalenzblende ändert die Belichtung nicht)</b></div></div></div>`;
+      // Bajonett
+      const sm=MOUNTS.find(m=>m[0]===st.srcMount),dm=MOUNTS.find(m=>m[0]===st.dstMount),diff=sm[1]-dm[1];
+      $('#mountRes',root).innerHTML=sm===dm?'<span class="pill ok">Gleiches Bajonett – kein Adapter nötig</span>':diff>=1.5?`<span class="pill ok">Adapter möglich · ${nf(diff,2)} mm Bautiefe</span>${diff>=15?' <span class="pill ok">Speed Booster baulich möglich</span>':' <span class="pill mute">zu wenig Platz für Speed Booster</span>'}`:diff>0?`<span class="pill warn">Nur ${nf(diff,2)} mm – Adapter kaum baubar</span>`:`<span class="pill bad">Nicht möglich ohne Korrekturlinse (Auflagemaß der Kamera ${nf(-diff,2)} mm größer)</span><p class="hint mt">Mit Korrekturlinse wirkt der Adapter wie ein Telekonverter (Qualitäts- und Lichtverlust), ohne Linse keine Unendlich-Fokussierung.</p>`;
+      // Tabelle
+      $('#tbl',root).innerHTML=`<tr><th>Sensor</th><th class="r">mm</th><th class="r">Crop</th><th class="r">KB-äquiv.</th><th class="r">äquiv. Blende</th><th class="r">Bildwinkel H</th><th>ohne Optik</th><th>Optimaler Adapter</th></tr>`+SENSORS.map((s,i)=>{const d=sDiag(s),cr=FF_DIAG/d,cv=circle/d,o=optimalAdapter(circle,d);
+        return `<tr style="${i===st.sensor?'background:rgba(112,144,255,.1)':''}"><td><b>${esc(s[1])}</b></td><td class="r muted">${nfa(s[2],1)}×${nfa(s[3],1)}</td><td class="r">${nf(cr,2)}</td><td class="r">${nf(st.f*cr,0)} mm</td><td class="r">f/${nfa(st.N*cr,1)}</td><td class="r">${nf(fov(s[2],st.f),1)}°</td>
+          <td><span class="pill ${cv>=1?'ok':cv>=0.93?'warn':'bad'}">${cv>=1?'deckt ab':cv>=0.93?'Ecken':'vignettiert'}</span></td><td class="muted">${o.type==='none'?'–':o.txt}</td></tr>`}).join('');
+      drawScene(h,v,fe,S);drawSens(S,L,proj,Rf);
+    };
+    function drawScene(h,v,fe,S){const cv=$('#scene',root),W=cv.clientWidth*(devicePixelRatio||1)||800,H=Math.round(W*0.62);cv.width=W;cv.height=H;const x=cv.getContext('2d');
+      const Rf=SENSORS[st.ref];
+      const fR=st.f; // Referenz: gleiches Objektiv ohne Adapter am Vergleichssensor
+      const hR=fov(Rf[2],fR),vR=fov(Rf[3],fR);const maxH=Math.max(h,hR)*1.25,t=a=>Math.tan(a*Math.PI/360),scale=W/(2*t(maxH));
+      const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4b79c9');g.addColorStop(0.55,'#b9d3ef');g.addColorStop(0.56,'#5f8a4a');g.addColorStop(1,'#2f4a26');x.fillStyle=g;x.fillRect(0,0,W,H);
+      x.fillStyle='#6b7a8f';x.beginPath();x.moveTo(0,H*0.56);for(let i=0;i<=12;i++)x.lineTo(W*i/12,H*(0.38+0.12*Math.abs(Math.sin(i*1.7))));x.lineTo(W,H*0.56);x.fill();
+      // Person (1,80 m) im Motivabstand
+      const ph=2*Math.atan(0.9/Math.max(0.1,st.dist))*180/Math.PI,pH=2*t(ph)*scale,cx=W/2,base=H*0.56+pH*0.35;
+      x.fillStyle='#1d2433';x.beginPath();x.arc(cx,base-pH*0.9,pH*0.07,0,7);x.fill();x.fillRect(cx-pH*0.09,base-pH*0.82,pH*0.18,pH*0.45);x.fillRect(cx-pH*0.08,base-pH*0.38,pH*0.06,pH*0.38);x.fillRect(cx+pH*0.02,base-pH*0.38,pH*0.06,pH*0.38);
+      const frame=(hh,vv,col,lbl,dash)=>{const w=2*t(hh)*scale,hgt=2*t(vv)*scale;x.save();x.strokeStyle=col;x.lineWidth=3*(devicePixelRatio||1);if(dash)x.setLineDash([10,7]);x.strokeRect(W/2-w/2,H/2-hgt/2,w,hgt);
+        x.fillStyle=col;x.font=`700 ${13*(devicePixelRatio||1)}px Inter,Arial`;x.fillText(lbl,W/2-w/2+6,H/2-hgt/2+18*(devicePixelRatio||1));x.restore()};
+      frame(hR,vR,'#ffffff',`${Rf[1].split(' –')[0].split(' (')[0]} · ${nfa(fR)} mm`,true);frame(h,v,'#ffcc00',`Ziel · ${nfa(fe,1)} mm`);
+      $('#frameSub',root).textContent=`Gelb = Zielkamera, weiß gestrichelt = gleiches Objektiv am Vergleichssensor · Person 1,80 m in ${nfa(st.dist)} m`}
+    function drawSens(S,L,proj,Rf){const cv=$('#sens',root),W=cv.clientWidth*(devicePixelRatio||1)||800,H=Math.round(W*0.62);cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#0b0e15';x.fillRect(0,0,W,H);
+      const maxD=Math.max(sDiag(L),sDiag(S),sDiag(Rf),proj)*1.08,sc=Math.min(W,H)/maxD,dp=devicePixelRatio||1;
+      const rect=(s,col,lbl,fill)=>{const w=s[2]*sc,h=s[3]*sc;x.fillStyle=fill;x.fillRect(W/2-w/2,H/2-h/2,w,h);x.strokeStyle=col;x.lineWidth=2*dp;x.strokeRect(W/2-w/2,H/2-h/2,w,h);x.fillStyle=col;x.font=`600 ${11*dp}px Inter,Arial`;x.fillText(lbl,W/2-w/2+4*dp,H/2+h/2-5*dp)};
+      rect(L,'#8c94a8',L[1].split(' –')[0].split(' (')[0],'rgba(140,148,168,.08)');if(Rf!==L)rect(Rf,'#ffffff',Rf[1].split(' –')[0].split(' (')[0],'rgba(255,255,255,.04)');rect(S,'#ffcc00',S[1].split(' –')[0].split(' (')[0],'rgba(255,204,0,.18)');
+      x.setLineDash([8*dp,6*dp]);x.strokeStyle='#7090ff';x.lineWidth=2*dp;x.beginPath();x.arc(W/2,H/2,proj/2*sc,0,7);x.stroke();x.setLineDash([])}
+    root.addEventListener('input',draw);root.addEventListener('change',draw);const ro=new ResizeObserver(()=>draw());ro.observe(root);draw();
+    return()=>ro.disconnect();
+  }});
+
+/* --------------------------------------------------------------------
+   15. Beamer- / Projektionsrechner
+   -------------------------------------------------------------------- */
+const PJ_RES=[['1024x768','XGA 1024×768'],['1280x800','WXGA 1280×800'],['1920x1080','Full HD 1920×1080'],['1920x1200','WUXGA 1920×1200'],['2560x1600','WQXGA 2560×1600'],['3840x2160','4K UHD 3840×2160'],['4096x2160','4K DCI 4096×2160']];
+const PJ_CLASS=[['Passives Betrachten (Wegweiser, Deko)',7],['Präsentation / Entscheidungsfindung',15],['Analytische Inhalte (Tabellen, Details)',50],['Video / Kino',80]];
+app({id:'beamer',title:'Beamer- & Projektionsrechner',sub:'Projektionsabstand, Bildgröße, Leuchtdichte (cd/m², fL), Beleuchtungsstärke, Kontrast bei Umgebungslicht, Lens Shift, Betrachtungsabstand und Edge Blending.',cat:'plan',hue:230,icon:'projector',
+  src:['ANSI/INFOCOMM 3M-2011 (Projected Image System Contrast Ratio)','https://www.avixa.org/standards'],
+  render(root){
+    const st=Object.assign({res:'1920x1200',lm:6000,eco:100,con:2000,trMin:1.39,trMax:2.22,vs:50,hs:10,mode:'dist',dist:8,width:4,aspect:'native',gain:1.0,amb:100,bottom:1.0,near:3,far:15,nProj:1,overlap:15},store.get('beamer',{}));
+    root.innerHTML=`<div class="split">
+      <div><div class="card mb"><h2>Projektor</h2><p class="sub">Werte aus dem Datenblatt</p>
+          <div class="field"><label>Native Auflösung</label><select id="res">${opts(PJ_RES,st.res)}</select></div>
+          <div class="grid g2"><div class="field"><label>Lichtstrom (ANSI-Lumen)</label><input type="number" id="lm" min="100" step="100" value="${st.lm}"></div><div class="field"><label>Helligkeitsmodus (%)</label><input type="number" id="eco" min="10" max="100" value="${st.eco}" title="z. B. Eco ≈ 70 %"></div>
+            <div class="field"><label>Projektionsverhältnis min</label><input type="number" id="trMin" min="0.1" step="0.01" value="${st.trMin}"></div><div class="field"><label>Projektionsverhältnis max</label><input type="number" id="trMax" min="0.1" step="0.01" value="${st.trMax}"></div>
+            <div class="field"><label>Lens Shift vertikal ± (%)</label><input type="number" id="vs" min="0" max="150" value="${st.vs}"></div><div class="field"><label>Lens Shift horizontal ± (%)</label><input type="number" id="hs" min="0" max="100" value="${st.hs}"></div>
+            <div class="field"><label>Kontrast ANSI (x:1)</label><input type="number" id="con" min="50" step="50" value="${st.con}" title="Im-Bild-Kontrast (Schachbrett). Dynamischer Kontrast ist hier nicht aussagekräftig."></div></div>
+          <p class="hint">Projektionsverhältnis = Abstand ÷ Bildbreite (z. B. 1,39–2,22:1). Lens Shift in % der Bildhöhe bzw. -breite aus der Mitte.</p></div>
+        <div class="card mb"><h2>Leinwand &amp; Raum</h2><p class="sub">Bildfläche und Umgebung</p>
+          <div class="field"><label>Rechnen nach</label>${seg('mode',[['dist','Abstand → Bildgröße'],['width','Bildbreite → Abstand']],st.mode,true)}</div>
+          <div class="grid g2"><div class="field" id="distBox"><label>Projektionsabstand (m)</label><input type="number" id="dist" min="0.3" step="0.1" value="${st.dist}"></div>
+            <div class="field" id="zoomBox"><label>Zoomstellung</label>${seg('zoom',[['wide','Weit (größtes Bild)'],['tele','Tele (kleinstes)']],st.zoom||'wide',true)}</div>
+            <div class="field" id="widthBox"><label>Gewünschte Bildbreite (m)</label><input type="number" id="width" min="0.3" step="0.05" value="${st.width}"></div>
+            <div class="field"><label>Leinwand-Gain</label><input type="number" id="gain" min="0.3" max="3" step="0.1" value="${st.gain}"></div>
+            <div class="field"><label>Umgebungslicht auf Leinwand (lx)</label><input type="number" id="amb" min="0" step="10" value="${st.amb}"></div>
+            <div class="field"><label>Unterkante Bild über Boden (m)</label><input type="number" id="bottom" min="0" step="0.05" value="${st.bottom}"></div></div>
+          <div class="field"><label>Bildformat</label><select id="aspect">${opts([['native','Wie Projektor (nativ)'],['1.7778','16:9 (Letterbox)'],['1.6','16:10'],['1.3333','4:3 (Pillarbox)'],['2.39','2,39:1 Cinemascope']],st.aspect)}</select></div>
+          <div class="btns">${[['Dunkel (Kino)',2],['Gedimmt',50],['Konferenz',300],['Büro hell',500],['Tageslicht innen',1000]].map(([n,v])=>`<button class="btn sm" data-amb="${v}">${n} ${v} lx</button>`).join('')}</div></div>
+        <div class="card"><h2>Publikum &amp; Blending</h2><p class="sub">Betrachtungsabstand und mehrere Projektoren</p>
+          <div class="grid g2"><div class="field"><label>Nächster Zuschauer (m)</label><input type="number" id="near" min="0.5" step="0.5" value="${st.near}"></div><div class="field"><label>Fernster Zuschauer (m)</label><input type="number" id="far" min="1" step="0.5" value="${st.far}"></div>
+            <div class="field"><label>Projektoren nebeneinander</label><input type="number" id="nProj" min="1" max="8" value="${st.nProj}"></div><div class="field"><label>Überlappung (%)</label><input type="number" id="overlap" min="0" max="50" value="${st.overlap}"></div></div></div></div>
+      <div><div class="grid g4 mb" id="stats"></div><div class="card mb"><canvas id="pjc" style="width:100%;display:block;border-radius:12px"></canvas></div>
+        <div class="grid g2 mb"><div class="card" id="geo"></div><div class="card" id="light"></div></div>
+        <div class="card mb" id="contrast"></div><div class="grid g2"><div class="card" id="view"></div><div class="card" id="blend"></div></div>
+        <p class="hint mt">Leuchtdichte L = E × Gain ÷ π (Lambert-Näherung), E = Lumen ÷ Fläche. Effektiver Kontrast = (L<sub>weiß</sub> + L<sub>Umgebung</sub>) ÷ (L<sub>schwarz</sub> + L<sub>Umgebung</sub>). Kontrastklassen nach ANSI/INFOCOMM 3M-2011. Reale Werte sinken durch Lampenalterung (oft −20…−30 %), Gleichmäßigkeit (Ecken dunkler) und Zoomstellung (Tele dunkler).</p></div></div>`;
+    const calc=()=>{
+      ['lm','eco','con','trMin','trMax','vs','hs','dist','width','gain','amb','bottom','near','far','nProj','overlap'].forEach(k=>st[k]=parseFloat($('#'+k,root).value)||0);st.res=$('#res',root).value;st.aspect=$('#aspect',root).value;st.mode=rv(root,'mode');store.set('beamer',st);
+      st.zoom=rv(root,'zoom')||'wide';store.set('beamer',st);$('#distBox',root).style.display=$('#zoomBox',root).style.display=st.mode==='dist'?'':'none';$('#widthBox',root).style.display=st.mode==='width'?'':'none';
+      const [rx,ry]=st.res.split('x').map(Number),na=rx/ry,trMin=Math.min(st.trMin,st.trMax),trMax=Math.max(st.trMin,st.trMax);
+      let pW,dMin,dMax,pWmin,pWmax;// Projizierte Breite des nativen Panels
+      if(st.mode==='dist'){pWmax=st.dist/trMin;pWmin=st.dist/trMax;pW=st.zoom==='tele'?pWmin:pWmax;dMin=dMax=st.dist}else{pW=st.width;dMin=pW*trMin;dMax=pW*trMax}
+      const pH=pW/na;const ia=st.aspect==='native'?na:parseFloat(st.aspect);
+      let iW=pW,iH=pH,usedPx=rx*ry;if(ia>na){iH=pW/ia;usedPx=rx*Math.round(ry*na/ia)}else if(ia<na){iW=pH*ia;usedPx=Math.round(rx*ia/na)*ry}
+      const area=iW*iH,diag=Math.hypot(iW,iH),lmEff=st.lm*st.eco/100*(usedPx/(rx*ry));
+      const E=lmEff/area,L=E*st.gain/Math.PI,fL=L/3.426,La=st.amb*st.gain/Math.PI,Lb=L/Math.max(1,st.con),eff=(L+La)/(Lb+La);
+      const cls=[...PJ_CLASS].reverse().find(c=>eff>=c[1]);
+      $('#stats',root).innerHTML=`<div class="stat hl"><div class="k">Bildgröße</div><div class="v" style="font-size:24px">${nf(iW,2)} × ${nf(iH,2)}<small>m</small></div><div class="d">Diagonale ${nf(diag,2)} m · ${nf(diag/0.0254,0)}″</div></div>
+        <div class="stat"><div class="k">${st.mode==='dist'?'Bildbreite (Zoom)':'Abstand (Zoom)'}</div><div class="v" style="font-size:24px">${st.mode==='dist'?`${nf(pWmin,2)}–${nf(pWmax,2)}`:`${nf(dMin,2)}–${nf(dMax,2)}`}<small>m</small></div><div class="d">${st.mode==='dist'?'kleinste–größte Bildbreite':'kürzester–weitester Abstand'}</div></div>
+        <div class="stat"><div class="k">Leuchtdichte</div><div class="v" style="font-size:24px">${nf(L,0)}<small>cd/m²</small></div><div class="d">${nf(fL,1)} fL · ${nf(E,0)} lx auf der Leinwand</div></div>
+        <div class="stat"><div class="k">Effektiver Kontrast</div><div class="v" style="font-size:24px;color:${eff>=15?'var(--ok)':eff>=7?'var(--warn)':'var(--bad)'}">${nf(eff,1)}:1</div><div class="d">${cls?cls[0]:'unter 7:1 – kaum lesbar'}</div></div>`;
+      $('#geo',root).innerHTML=`<h2>Geometrie</h2><div class="kv"><span>Fläche</span><b>${nf(area,2)} m²</b></div><div class="kv"><span>Seitenverhältnis Bild</span><b>${nf(ia,2)}:1${ia!==na?` (Panel ${nf(na,2)}:1, genutzt ${nf(usedPx/(rx*ry)*100)} %)`:''}</b></div>
+        <div class="kv"><span>Benötigtes Projektionsverhältnis</span><b>${st.mode==='dist'?`${nf(trMin,2)}–${nf(trMax,2)}:1`:`${nf(trMin,2)}–${nf(trMax,2)}:1`}</b></div>
+        <div class="kv"><span>Objektivmitte (vertikal)</span><b>${nf(st.bottom+iH/2-st.vs/100*iH,2)} – ${nf(st.bottom+iH/2+st.vs/100*iH,2)} m über Boden</b></div>
+        <div class="kv"><span>Seitlicher Versatz</span><b>± ${nf(st.hs/100*iW,2)} m aus der Bildmitte</b></div><div class="kv"><span>Oberkante Bild</span><b>${nf(st.bottom+iH,2)} m</b></div>`;
+      $('#light',root).innerHTML=`<h2>Helligkeit</h2><div class="kv"><span>Effektiver Lichtstrom</span><b>${nf(lmEff)} lm</b></div><div class="kv"><span>Beleuchtungsstärke</span><b>${nf(E,0)} lx</b></div>
+        <div class="kv"><span>Leuchtdichte</span><b>${nf(L,0)} cd/m² (Nits) · ${nf(fL,1)} fL</b></div><div class="kv"><span>Schwarzwert</span><b>${nf(Lb,2)} cd/m² + Umgebung ${nf(La,1)} cd/m²</b></div>
+        <div class="kv"><span>Kino-Referenz (SMPTE 48 cd/m² / 14 fL)</span><b style="color:${L>=48?'var(--ok)':'var(--warn)'}">${L>=48?'erreicht':'nicht erreicht'}</b></div>`;
+      const need=R=>{const den=1-R/Math.max(1,st.con);if(den<=0)return null;const Lw=La*(R-1)/den;return Math.max(Lw,0)*Math.PI/st.gain*area/(st.eco/100)/(usedPx/(rx*ry))};
+      $('#contrast',root).innerHTML=`<h2>Kontrast bei ${nf(st.amb)} lx Umgebungslicht</h2><p class="sub">Benötigte Lumen je Anwendung (ANSI/INFOCOMM 3M-2011) für diese Bildgröße und diesen Gain</p><table class="t"><tr><th>Anwendung</th><th class="r">Mindestkontrast</th><th class="r">benötigt</th><th class="r">Status</th></tr>${PJ_CLASS.map(([n,R])=>{const q=need(R);return `<tr><td>${n}</td><td class="r">${R}:1</td><td class="r"><b>${q===null?'mit diesem ANSI-Kontrast nicht erreichbar':st.amb===0?'jede Helligkeit':nf(Math.ceil(q/100)*100)+' lm'}</b></td><td class="r">${eff>=R?'<span class="pill ok">erfüllt</span>':'<span class="pill bad">zu wenig</span>'}</td></tr>`}).join('')}</table>`;
+      const pix=iW/((usedPx/(rx*ry))>=1?rx:(ia<na?Math.round(rx*ia/na):rx))*1000,arc=pix/1000/Math.tan(Math.PI/10800);
+      const fh=st.far/iH,nh=st.near/iH;
+      $('#view',root).innerHTML=`<h2>Betrachtung</h2><div class="kv"><span>Pixelgröße auf der Leinwand</span><b>${nf(pix,2)} mm</b></div><div class="kv"><span>Pixel unsichtbar ab ca.</span><b>${nf(arc,1)} m</b></div>
+        <div class="kv"><span>Fernster Zuschauer</span><b style="color:${fh>6?'var(--bad)':fh>4?'var(--warn)':'inherit'}">${nf(fh,1)} × Bildhöhe ${fh>6?'(zu weit: Bild größer)':fh>4?'(nur für grobe Inhalte)':'✓'}</b></div>
+        <div class="kv"><span>Nächster Zuschauer</span><b style="color:${nh<1.5?'var(--warn)':'inherit'}">${nf(nh,1)} × Bildhöhe ${nh<1.5?'(sehr nah)':'✓'}</b></div>
+        <div class="kv"><span>Idealabstand Kino (THX 36° / SMPTE 30°)</span><b>${nf(iW/(2*Math.tan(18*Math.PI/180)),1)} m / ${nf(iW/(2*Math.tan(15*Math.PI/180)),1)} m</b></div>
+        <p class="hint">Faustregeln: fernster Zuschauer ≤ 4–6 × Bildhöhe (Detailinhalte 4×), nächster ≥ 1,5–2 × Bildhöhe.</p>`;
+      const n=Math.max(1,Math.round(st.nProj)),ov=st.overlap/100,totW=n>1?pW*(n-(n-1)*ov):pW,totPx=n>1?Math.round(rx*(n-(n-1)*ov)):rx;
+      $('#blend',root).innerHTML=`<h2>Edge Blending</h2>${n>1?`<div class="kv"><span>Gesamtbild</span><b>${nf(totW,2)} × ${nf(pH,2)} m</b></div><div class="kv"><span>Gesamtauflösung</span><b>${totPx} × ${ry} px</b></div>
+        <div class="kv"><span>Überlappung je Kante</span><b>${nf(pW*ov,2)} m · ${Math.round(rx*ov)} px</b></div><div class="kv"><span>Lumen gesamt</span><b>${nf(lmEff*n)} lm · ${nf(lmEff*n/(totW*pH)*st.gain/Math.PI,0)} cd/m²</b></div>
+        <p class="hint">Üblich sind 10–25 % Überlappung. Alle Projektoren gleiches Modell, gleiche Lampenstunden und Helligkeitsmodus.</p>`:'<p class="sub">Ein Projektor. Für breite Bilder „Projektoren nebeneinander“ erhöhen.</p>'}`;
+      // Zeichnung (Draufsicht)
+      const cv=$('#pjc',root),dp=devicePixelRatio||1,W=cv.clientWidth*dp||800,H=Math.round(W*0.34);cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#0b0e15';x.fillRect(0,0,W,H);
+      const dmx=Math.max(dMax,st.dist,1),sc=(W*0.82)/dmx,sy=H/2,sx=W*0.88,half=iW/2*Math.min(sc,(H*0.42)/(iW/2));
+      x.strokeStyle='#fff';x.lineWidth=5*dp;x.beginPath();x.moveTo(sx,sy-half);x.lineTo(sx,sy+half);x.stroke();
+      const px=[dMin,dMax].map(d=>sx-d*sc);x.fillStyle='rgba(112,144,255,.18)';x.beginPath();x.moveTo(px[1],sy);x.lineTo(sx,sy-half);x.lineTo(sx,sy+half);x.fill();
+      x.fillStyle='#7090ff';px.forEach(p=>{x.fillRect(p-10*dp,sy-7*dp,20*dp,14*dp)});x.fillStyle='#8c94a8';x.font=`600 ${12*dp}px Inter,Arial`;
+      x.fillText(`${nf(dMin,2)} m`,px[0]-14*dp,sy+28*dp);if(dMax!==dMin)x.fillText(`${nf(dMax,2)} m`,px[1]-14*dp,sy+28*dp);x.fillText(`Bildbreite ${nf(iW,2)} m`,sx-110*dp,sy-half-8*dp);
+    };
+    $$('[data-amb]',root).forEach(b=>b.onclick=()=>{$('#amb',root).value=b.dataset.amb;calc()});
+    root.addEventListener('input',calc);root.addEventListener('change',calc);const ro=new ResizeObserver(()=>calc());ro.observe(root);calc();return()=>ro.disconnect();
+  }});
+
+/* --------------------------------------------------------------------
+   16. Blenden-, Belichtungs- & ND-Rechner
+   -------------------------------------------------------------------- */
+const FULL_STOPS=[0.7,1,1.4,2,2.8,4,5.6,8,11,16,22,32,45,64];
+app({id:'fstop',title:'Blenden- & Belichtungsrechner',sub:'f-Stop ↔ T-Stop, Blendenreihen, Lichtwert (EV), ND-Filter, Shutter Angle ↔ Verschlusszeit und Lichtverlust durch Adapter.',cat:'signal',hue:20,icon:'fstop',
+  src:['ISO 2720 / Belichtungsgrundlagen','https://de.wikipedia.org/wiki/Lichtwert'],
+  render(root){
+    const st=Object.assign({f:2.8,trans:85,t:2.9,n1:2.8,n2:5.6,evN:4,evT:'1/125',evIso:400,solve:'t',evTarget:12,nd:0.9,shutAng:180,fps:25,tc:1.4},store.get('fstop',{}));
+    root.innerHTML=`<div class="grid g2 mb">
+      <div class="card"><h2>f-Stop ↔ T-Stop</h2><p class="sub">T = f ÷ √Transmission (geometrische Blende vs. tatsächliche Lichtdurchlässigkeit)</p>
+        <div class="grid g3"><div class="field"><label>f-Zahl</label><input type="number" id="f" min="0.5" step="0.1" value="${st.f}"></div><div class="field"><label>Transmission (%)</label><input type="number" id="trans" min="10" max="100" value="${st.trans}"></div><div class="field"><label>oder T-Zahl</label><input type="number" id="t" min="0.5" step="0.1" value="${st.t}"></div></div>
+        <div id="ftRes"></div><p class="hint">Typische Transmission: Festbrennweite 85–95 %, Zoom 70–85 %. Cine-Objektive sind in T-Stops graviert – für gleiche Belichtung über mehrere Objektive T-Werte verwenden.</p></div>
+      <div class="card"><h2>Blendenabstand</h2><p class="sub">Wie viele Blendenstufen liegen zwischen zwei Werten?</p>
+        <div class="grid g2"><div class="field"><label>Blende A</label><input type="number" id="n1" min="0.5" step="0.1" value="${st.n1}"></div><div class="field"><label>Blende B</label><input type="number" id="n2" min="0.5" step="0.1" value="${st.n2}"></div></div>
+        <div id="stopRes"></div>
+        <div class="field mt"><label>Telekonverter / Speed Booster (Faktor)</label><input type="number" id="tc" min="0.3" max="4" step="0.01" value="${st.tc}"></div><div id="tcRes"></div></div></div>
+    <div class="card mb"><h2>Blendenreihen</h2><p class="sub">Exakte Werte (√2-Folge) und gerundete Gravur · ganze, halbe und Drittel-Stufen</p><div style="overflow-x:auto"><table class="t" id="series" style="min-width:720px"></table></div></div>
+    <div class="grid g2 mb">
+      <div class="card"><h2>Lichtwert (EV)</h2><p class="sub">EV = log₂(N² ÷ t) − log₂(ISO ÷ 100)</p>
+        <div class="grid g3"><div class="field"><label>Blende</label><input type="number" id="evN" min="0.5" step="0.1" value="${st.evN}"></div><div class="field"><label>Verschluss (s)</label><input type="text" id="evT" value="${esc(st.evT)}" placeholder="1/125"></div><div class="field"><label>ISO</label><input type="number" id="evIso" min="25" step="25" value="${st.evIso}"></div></div>
+        <div id="evRes"></div><div class="divider"></div>
+        <div class="field"><label>Ziel-Lichtwert (EV bei ISO 100) – fehlenden Wert berechnen</label><div class="row"><input type="number" id="evTarget" step="0.5" value="${st.evTarget}" class="fit" style="width:90px">${seg('solve',[['t','Verschluss'],['N','Blende'],['iso','ISO']],st.solve)}</div></div>
+        <div id="solveRes"></div>
+        <p class="hint">Richtwerte EV100: Sonne 15, bedeckt 12–13, Büro 7–8, Bühne 5–9, Wohnraum abends 5, Kerzenlicht 2–3.</p></div>
+      <div class="card"><h2>ND-Filter</h2><p class="sub">Dichte ↔ Faktor ↔ Blendenstufen ↔ Transmission</p>
+        <div class="field"><label>Optische Dichte (z. B. 0,9)</label><input type="number" id="nd" min="0" max="10" step="0.3" value="${st.nd}"></div>
+        <div class="btns mb">${[0.3,0.6,0.9,1.2,1.5,1.8,2.1,3.0].map(d=>`<button class="btn sm" data-nd="${d}">ND ${nfa(d,1)}</button>`).join('')}</div>
+        <div id="ndRes"></div><div class="divider"></div>
+        <h2>Shutter Angle ↔ Verschlusszeit</h2><div class="grid g2 mt"><div class="field"><label>Shutter Angle (°)</label><input type="number" id="shutAng" min="1" max="360" value="${st.shutAng}"></div><div class="field"><label>Bildrate (fps)</label><input type="number" id="fps" min="1" step="0.001" value="${st.fps}"></div></div>
+        <div id="shutRes"></div></div></div>`;
+    const parseT=s=>{s=String(s).trim().replace(',','.');const m=s.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);if(m)return +m[1]/+m[2];const v=parseFloat(s.replace(/s$/,''));return v>0?v:null};
+    const fmtT=t=>t>=1?`${nfa(t,1)} s`:`1/${Math.round(1/t)} s`;
+    const SHUT=[8000,4000,2000,1000,500,250,125,60,30,15,8,4,2,1,0.5,0.25];
+    const fmtTs=t=>{const d=SHUT.reduce((a,b)=>Math.abs(Math.log2(1/b/t))<Math.abs(Math.log2(1/a/t))?b:a);return d>=1?`1/${d} s`:`${nfa(1/d,0)} s`};
+    let lastFT='f';
+    const near=v=>FULL_STOPS.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);
+    const calc=e=>{
+      if(e&&['f','trans'].includes(e.target.id))lastFT='f';if(e&&e.target.id==='t')lastFT='t';
+      ['f','trans','t','n1','n2','evN','evIso','evTarget','nd','shutAng','fps','tc'].forEach(k=>st[k]=parseFloat($('#'+k,root).value)||0);st.evT=$('#evT',root).value;st.solve=rv(root,'solve');store.set('fstop',st);
+      const tr=clamp(st.trans,1,100)/100;
+      if(lastFT==='f'){st.t=st.f/Math.sqrt(tr);$('#t',root).value=nfa(st.t,2).replace(',','.')}else{st.f=st.t*Math.sqrt(tr);$('#f',root).value=nfa(st.f,2).replace(',','.')}
+      $('#ftRes',root).innerHTML=`<div class="grid g3 mt"><div class="stat hl"><div class="k">f-Zahl</div><div class="v">f/${nfa(st.f,2)}</div></div><div class="stat hl"><div class="k">T-Zahl</div><div class="v">T${nfa(st.t,2)}</div></div><div class="stat"><div class="k">Lichtverlust</div><div class="v">${nf(Math.log2(1/tr),2)}<small>Blenden</small></div></div></div>`;
+      const sd=2*Math.log2(st.n2/st.n1);
+      $('#stopRes',root).innerHTML=st.n1>0&&st.n2>0?`<div class="stat mt"><div class="k">Unterschied</div><div class="v">${sd>0?'+':''}${nf(sd,2)}<small>Blenden</small></div><div class="d">Blende B lässt ${nf(Math.pow(2,-sd),3)}× so viel Licht durch wie A${Math.abs(sd)>0.01?` (${sd>0?'weniger':'mehr'} Licht)`:''}</div></div>`:'';
+      $('#tcRes',root).innerHTML=st.tc>0?`<div class="kv"><span>Lichtveränderung</span><b>${st.tc>1?'−':'+'}${nf(Math.abs(2*Math.log2(st.tc)),2)} Blenden</b></div><div class="kv"><span>Aus f/${nfa(st.n1,1)} wird</span><b>f/${nfa(st.n1*st.tc,2)}</b></div>`:'';
+      // Blendenreihen
+      const rows=[];for(let i=-1;i<=12*3;i++){const ev=i/3,N=Math.pow(2,ev/2);rows.push({ev,N})}
+      const third=[1,1.1,1.2,1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22,25,29,32,36,40,45,51,57,64];
+      const half=[1,1.2,1.4,1.7,2,2.4,2.8,3.3,4,4.8,5.6,6.7,8,9.5,11,13,16,19,22,27,32,38,45,54,64];
+      $('#series',root).innerHTML=`<tr><th>Stufen ab f/1</th>${third.map((_,i)=>i%3===0?`<th class="r" style="color:var(--text)">${i/3}</th>`:'<th></th>').join('')}</tr>
+        <tr><td><b>Drittel (Gravur)</b></td>${third.map((v,i)=>`<td class="r" style="${i%3===0?'font-weight:700;color:var(--text)':'color:var(--muted)'};${Math.abs(v-st.n1)<0.05||Math.abs(v-st.n2)<0.05?'background:rgba(112,144,255,.18)':''}">${nfa(v,1)}</td>`).join('')}</tr>
+        <tr><td><b>Exakt</b></td>${third.map((_,i)=>`<td class="r muted" style="font-size:12px">${nfa(Math.pow(2,i/6),2)}</td>`).join('')}</tr>
+        <tr><td><b>Halbe Stufen</b></td><td colspan="${third.length}" class="muted">${half.map(v=>nfa(v,1)).join(' · ')}</td></tr>`;
+      // EV
+      const t=parseT(st.evT),ev=t?Math.log2(st.evN*st.evN/t)-Math.log2(st.evIso/100):null;
+      $('#evRes',root).innerHTML=ev!==null?`<div class="grid g2 mt"><div class="stat hl"><div class="k">Lichtwert der Einstellung</div><div class="v">EV ${nf(ev,1)}</div><div class="d">bezogen auf ISO 100</div></div><div class="stat"><div class="k">Belichtungsgleich (gängige Werte)</div><div class="v" style="font-size:16px">${[-2,-1,1,2].map(d=>`f/${nfa(near(st.evN*Math.pow(2,d/2)),1)} @ ${fmtTs(t*Math.pow(2,d))}`).join('<br>')}</div></div></div>`:'<span class="pill warn">Verschluss z. B. als 1/125 oder 0.5 eingeben</span>';
+      const E=st.evTarget,iso=st.evIso,N=st.evN;let sol='';
+      if(st.solve==='t'){const tt=N*N/Math.pow(2,E+Math.log2(iso/100));sol=`Verschluss: <b>${fmtT(tt)}</b> bei f/${nfa(N,1)}, ISO ${iso}`}
+      else if(st.solve==='N'&&t){const nn=Math.sqrt(t*Math.pow(2,E+Math.log2(iso/100)));sol=`Blende: <b>f/${nfa(nn,1)}</b> (nächste ganze: f/${near(nn)}) bei ${fmtT(t)}, ISO ${iso}`}
+      else if(st.solve==='iso'&&t){const ii=100*Math.pow(2,Math.log2(N*N/t)-E);sol=`ISO: <b>${nf(ii,0)}</b> bei f/${nfa(N,1)} und ${fmtT(t)}`}
+      $('#solveRes',root).innerHTML=sol?`<div class="stat mt">${sol}</div>`:'';
+      // ND
+      const d=st.nd,fac=Math.pow(10,d),stops=d/Math.log10(2);
+      $('#ndRes',root).innerHTML=`<div class="grid g2"><div class="stat hl"><div class="k">Blendenstufen</div><div class="v">${nf(stops,2)}</div><div class="d">ND${nf(fac,0)} · ${nf(100/fac,3)} % Transmission</div></div><div class="stat"><div class="k">Neue Verschlusszeit</div><div class="v" style="font-size:18px">${t?fmtT(t*fac):'–'}</div><div class="d">ausgehend von ${t?fmtT(t):'–'} (EV-Feld)</div></div></div>`;
+      const ts=st.shutAng/(360*st.fps);
+      $('#shutRes',root).innerHTML=`<div class="grid g2"><div class="stat hl"><div class="k">Verschlusszeit</div><div class="v">${fmtT(ts)}</div><div class="d">${nf(ts*1000,2)} ms</div></div><div class="stat"><div class="k">180°-Regel</div><div class="v" style="font-size:18px">${fmtT(1/(2*st.fps))}</div><div class="d">bei ${nfa(st.fps,3)} fps</div></div></div>
+        <p class="hint">Bei 50-Hz-Licht flimmerfrei: 1/50, 1/100 s (bzw. 172,8° bei 24 fps). Bei 60 Hz: 1/60, 1/120 s.</p>`;
+    };
+    $$('[data-nd]',root).forEach(b=>b.onclick=()=>{$('#nd',root).value=b.dataset.nd;calc()});
+    root.addEventListener('input',calc);root.addEventListener('change',calc);calc();
+  }});
+
+/* --------------------------------------------------------------------
+   17. AV-Maße-Umrechner
+   -------------------------------------------------------------------- */
+const LEN_UNITS=[['mm','Millimeter',1],['cm','Zentimeter',10],['m','Meter',1000],['in','Zoll (inch)',25.4],['ft','Fuß (feet)',304.8],['yd','Yard',914.4],['pt','Punkt (pt, 1/72″)',25.4/72],['pc','Pica',25.4/6],['px','Pixel (bei DPI/PPI)',null],['HE','Höheneinheit (HE/U)',44.45]];
+const LED_CAB=[['500x500','500 × 500 mm'],['500x1000','500 × 1000 mm'],['600x337.5','600 × 337,5 mm (16:9 FHD)'],['640x480','640 × 480 mm'],['960x960','960 × 960 mm'],['custom','Eigene Maße']];
+app({id:'avmeasure',title:'AV-Maße-Umrechner',sub:'mm ↔ Pixel ↔ Zoll, Bildschirm- und Leinwandgrößen, PPI, LED-Wände (Pixelpitch, Kabinette, Ports) und Höheneinheiten.',cat:'plan',hue:170,icon:'measure',
+  src:['IEC 60297 (19″-Rack) · AVIXA Display Image Size','https://www.avixa.org/standards'],
+  render(root){
+    const st=Object.assign({val:100,unit:'mm',dpi:300,diag:65,dUnit:'in',ar:'16:9',arc:'',rx:3840,ry:2160,pitch:2.6,cab:'500x500',cw:500,chh:500,nx:8,ny:4,cabW:120,cabKg:7.5,port:655360,he:12},store.get('avm',{}));
+    root.innerHTML=`<div class="grid g2 mb">
+      <div class="card"><h2>Längen &amp; Pixel</h2><p class="sub">Ein Wert in alle Einheiten · Pixel über DPI/PPI</p>
+        <div class="grid g3"><div class="field"><label>Wert</label><input type="number" id="val" step="any" value="${st.val}"></div><div class="field"><label>Einheit</label><select id="unit">${opts(LEN_UNITS.map(u=>[u[0],u[1]]),st.unit)}</select></div><div class="field"><label>DPI / PPI</label><input type="number" id="dpi" min="1" value="${st.dpi}"></div></div>
+        <div class="btns mb">${[72,96,150,300,600].map(d=>`<button class="btn sm" data-dpi="${d}">${d} dpi</button>`).join('')}</div>
+        <table class="t" id="lenTbl"></table></div>
+      <div class="card"><h2>Bildschirm / Leinwand</h2><p class="sub">Diagonale + Seitenverhältnis + Auflösung → Maße, PPI, Pixelgröße</p>
+        <div class="grid g3"><div class="field"><label>Diagonale</label><input type="number" id="diag" min="1" step="0.1" value="${st.diag}"></div><div class="field"><label>Einheit</label>${seg('dUnit',[['in','Zoll'],['cm','cm'],['m','m']],st.dUnit,true)}</div>
+          <div class="field"><label>Seitenverhältnis</label><select id="ar">${opts([['16:9','16:9'],['16:10','16:10'],['4:3','4:3'],['21:9','21:9'],['32:9','32:9'],['1.85:1','1,85:1'],['2.39:1','2,39:1'],['1:1','1:1'],['res','aus Auflösung']],st.ar)}</select></div></div>
+        <div class="grid g2"><div class="field"><label>Auflösung horizontal</label><input type="number" id="rx" min="1" value="${st.rx}"></div><div class="field"><label>vertikal</label><input type="number" id="ry" min="1" value="${st.ry}"></div></div>
+        <div id="dispRes"></div></div></div>
+    <div class="card mb"><h2>LED-Wand</h2><p class="sub">Pixelpitch und Kabinette → Größe, Auflösung, Leistung, Gewicht und Ports</p>
+      <div class="grid g4"><div class="field"><label>Pixelpitch (mm)</label><input type="number" id="pitch" min="0.5" step="0.1" value="${st.pitch}"></div><div class="field"><label>Kabinett</label><select id="cab">${opts(LED_CAB,st.cab)}</select></div>
+        <div class="field cabC"><label>Breite (mm)</label><input type="number" id="cw" min="1" value="${st.cw}"></div><div class="field cabC"><label>Höhe (mm)</label><input type="number" id="chh" min="1" value="${st.chh}"></div>
+        <div class="field"><label>Kabinette horizontal</label><input type="number" id="nx" min="1" value="${st.nx}"></div><div class="field"><label>Kabinette vertikal</label><input type="number" id="ny" min="1" value="${st.ny}"></div>
+        <div class="field"><label>Leistung je Kabinett Ø (W)</label><input type="number" id="cabW" min="0" value="${st.cabW}"></div><div class="field"><label>Gewicht je Kabinett (kg)</label><input type="number" id="cabKg" min="0" step="0.1" value="${st.cabKg}"></div>
+        <div class="field"><label>Pixel je Port</label><select id="port">${opts([[655360,'1G-Port: 655.360 (60 Hz, 8 Bit)'],[327680,'1G-Port: 327.680 (10 Bit / 120 Hz)'],[6553600,'10G-Port: 6.553.600']],st.port)}</select></div></div>
+      <div id="ledRes"></div></div>
+    <div class="grid g2"><div class="card"><h2>Rack-Höheneinheiten</h2><p class="sub">1 HE (U) = 44,45 mm = 1,75″ · 19″ = 482,6 mm</p>
+        <div class="field"><label>Höheneinheiten</label><input type="number" id="he" min="1" value="${st.he}"></div><div id="heRes"></div></div>
+      <div class="card"><h2>Seitenverhältnis</h2><p class="sub">Fehlendes Maß berechnen</p>
+        <div class="grid g3"><div class="field"><label>Verhältnis (B:H)</label><input type="text" id="arc" value="${esc(st.arc||'16:9')}"></div><div class="field"><label>Breite</label><input type="number" id="arW" step="any" placeholder="z. B. 1920"></div><div class="field"><label>Höhe</label><input type="number" id="arH" step="any" placeholder="oder Höhe"></div></div>
+        <div id="arRes"></div></div></div>`;
+    const ratio=s=>{const m=String(s).replace(',','.').match(/(\d+(?:\.\d+)?)\s*[:x\/]\s*(\d+(?:\.\d+)?)/);return m?+m[1]/+m[2]:null};
+    const calc=e=>{
+      ['val','dpi','diag','rx','ry','pitch','cw','chh','nx','ny','cabW','cabKg','he'].forEach(k=>st[k]=parseFloat($('#'+k,root).value)||0);st.unit=$('#unit',root).value;st.ar=$('#ar',root).value;st.dUnit=rv(root,'dUnit');st.cab=$('#cab',root).value;st.port=+$('#port',root).value;st.arc=$('#arc',root).value;store.set('avm',st);
+      // Längen
+      const U=Object.fromEntries(LEN_UNITS.map(u=>[u[0],u[2]===null?25.4/Math.max(1,st.dpi):u[2]]));const mm=st.val*U[st.unit];
+      $('#lenTbl',root).innerHTML=LEN_UNITS.map(u=>`<tr style="${u[0]===st.unit?'background:rgba(112,144,255,.1)':''}"><td>${u[1]}</td><td class="r"><b>${nfa(mm/U[u[0]],u[0]==='px'||u[0]==='pt'?1:4)}</b> ${u[0]}</td><td class="r" style="width:40px"><button class="btn sm" data-copy="${(mm/U[u[0]]).toFixed(4)}" style="padding:0 8px">${ICON.copy}</button></td></tr>`).join('');
+      // Display
+      const ar=st.ar==='res'?st.rx/st.ry:ratio(st.ar),dmm=st.diag*(st.dUnit==='in'?25.4:st.dUnit==='cm'?10:1000),w=dmm*ar/Math.hypot(ar,1),h=w/ar,ppi=Math.hypot(st.rx,st.ry)/(dmm/25.4),pp=w/st.rx;
+      $('#dispRes',root).innerHTML=`<div class="grid g2 mt"><div class="stat hl"><div class="k">Breite × Höhe</div><div class="v" style="font-size:22px">${nf(w/10,1)} × ${nf(h/10,1)}<small>cm</small></div><div class="d">${nf(w/25.4,1)} × ${nf(h/25.4,1)} Zoll · ${nf(w*h/1e6,2)} m²</div></div>
+        <div class="stat"><div class="k">Pixeldichte</div><div class="v" style="font-size:22px">${nf(ppi,0)}<small>PPI</small></div><div class="d">Pixelgröße ${nf(pp,3)} mm</div></div></div>
+        <div class="kv"><span>Diagonale</span><b>${nf(dmm/25.4,1)}″ · ${nf(dmm/10,1)} cm</b></div><div class="kv"><span>Pixel unsichtbar ab (1 Bogenminute)</span><b>${nf(pp*3438/1000,2)} m</b></div>
+        <div class="kv"><span>Seitenverhältnis Auflösung</span><b>${nf(st.rx/st.ry,3)}:1${st.ar!=='res'&&Math.abs(st.rx/st.ry-ar)>0.01?' ⚠ weicht vom gewählten Format ab':''}</b></div>`;
+      // LED
+      $$('.cabC',root).forEach(el=>el.style.display=st.cab==='custom'?'':'none');
+      let cw=st.cw,ch=st.chh;if(st.cab!=='custom'){[cw,ch]=st.cab.split('x').map(Number)}
+      const W=cw*st.nx,H=ch*st.ny,pxw=Math.round(cw/st.pitch)*st.nx,pxh=Math.round(ch/st.pitch)*st.ny,tot=pxw*pxh,n=st.nx*st.ny;
+      $('#ledRes',root).innerHTML=`<div class="grid g4 mt"><div class="stat hl"><div class="k">Größe</div><div class="v" style="font-size:22px">${nf(W/1000,2)} × ${nf(H/1000,2)}<small>m</small></div><div class="d">${nf(W*H/1e6,2)} m² · Diagonale ${nf(Math.hypot(W,H)/25.4,0)}″</div></div>
+        <div class="stat"><div class="k">Auflösung</div><div class="v" style="font-size:22px">${pxw} × ${pxh}</div><div class="d">${nf(tot)} Pixel · ${nf(pxw/pxh,3)}:1</div></div>
+        <div class="stat"><div class="k">Leistung / Gewicht</div><div class="v" style="font-size:22px">${nf(n*st.cabW/1000,2)}<small>kW</small></div><div class="d">${n} Kabinette · ${nf(n*st.cabKg,0)} kg</div></div>
+        <div class="stat"><div class="k">Datenports</div><div class="v" style="font-size:22px">${Math.ceil(tot/st.port)}</div><div class="d">à ${nf(st.port)} Pixel (Herstellerangabe prüfen)</div></div></div>
+        <div class="kv"><span>Mindestabstand (Faustregel: Pitch in mm ≈ m)</span><b>${nf(st.pitch,1)} m</b></div><div class="kv"><span>Optimaler Betrachtungsabstand (≈ 2–3 × Pitch)</span><b>${nf(st.pitch*2,1)} – ${nf(st.pitch*3,1)} m</b></div>
+        <div class="kv"><span>Pixel unsichtbar ab (1 Bogenminute)</span><b>${nf(st.pitch*3438/1000,1)} m</b></div>
+        <div class="kv"><span>Vergleich</span><b>${pxw>=3840&&pxh>=2160?'≥ 4K UHD':pxw>=1920&&pxh>=1080?'≥ Full HD':pxw>=1280&&pxh>=720?'≥ 720p':'unter 720p'} – Zuspielung ${pxw}×${pxh} pixelgenau planen</b></div>`;
+      $('#heRes',root).innerHTML=`<div class="kv"><span>Höhe</span><b>${nf(st.he*44.45,2)} mm · ${nf(st.he*1.75,2)}″</b></div><div class="kv"><span>Typische Gehäuse-Außenhöhe</span><b>≈ ${nf(st.he*44.45+100)}–${nf(st.he*44.45+250)} mm (je nach Sockel/Deckel)</b></div><div class="kv"><span>Einbaubreite / Lochabstand</span><b>482,6 mm Front · 465 mm Lochmitten · 450 mm lichte Weite</b></div>`;
+      const r=ratio(st.arc),aw=parseFloat($('#arW',root).value),ah=parseFloat($('#arH',root).value);
+      $('#arRes',root).innerHTML=!r?'<span class="pill warn">Verhältnis z. B. als 16:9 oder 2.39:1</span>':aw?`<div class="stat mt"><div class="k">Höhe</div><div class="v">${nfa(aw/r,2)}</div><div class="d">bei Breite ${nfa(aw,2)} · ${nf(r,4)}:1</div></div>`:ah?`<div class="stat mt"><div class="k">Breite</div><div class="v">${nfa(ah*r,2)}</div><div class="d">bei Höhe ${nfa(ah,2)} · ${nf(r,4)}:1</div></div>`:`<p class="hint mt">${nf(r,4)}:1 – Breite oder Höhe eingeben.</p>`;
+    };
+    $$('[data-dpi]',root).forEach(b=>b.onclick=()=>{$('#dpi',root).value=b.dataset.dpi;calc()});
+    root.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText(b.dataset.copy.replace(/\.?0+$/,''))});
+    root.addEventListener('input',calc);root.addEventListener('change',calc);calc();
+  }});
+
 /* ====================================================================
    Glass dropdowns (ersetzt native <select> optisch, Wert bleibt im <select>)
    ==================================================================== */
@@ -2784,7 +3107,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.4 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.5 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
