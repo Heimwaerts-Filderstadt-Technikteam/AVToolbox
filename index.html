@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.6">
+<meta name="version" content="2.7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.6</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.7</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -3063,6 +3063,13 @@ const M4={
 };
 const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const norm3=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+M4.rx=a=>{const o=M4.id(),c=Math.cos(a),s=Math.sin(a);o[5]=c;o[6]=s;o[9]=-s;o[10]=c;return o};
+M4.rz=a=>{const o=M4.id(),c=Math.cos(a),s=Math.sin(a);o[0]=c;o[1]=s;o[4]=-s;o[5]=c;return o};
+function unitSphere(sg,rg){const P=[],N=[];const pt=(i,j)=>{const th=j/rg*Math.PI,ph=i/sg*2*Math.PI;return[Math.sin(th)*Math.cos(ph),Math.cos(th),Math.sin(th)*Math.sin(ph)]};
+  for(let j=0;j<rg;j++)for(let i=0;i<sg;i++){const a=pt(i,j),b=pt(i+1,j),c=pt(i+1,j+1),d=pt(i,j+1);[a,b,c,a,c,d].forEach(v=>{P.push(v[0]*.5,v[1]*.5,v[2]*.5);N.push(v[0],v[1],v[2])})}return{p:new Float32Array(P),n:new Float32Array(N)}}
+function unitCyl(sg){const P=[],N=[];for(let i=0;i<sg;i++){const a0=i/sg*2*Math.PI,a1=(i+1)/sg*2*Math.PI,c0=Math.cos(a0)*.5,s0=Math.sin(a0)*.5,c1=Math.cos(a1)*.5,s1=Math.sin(a1)*.5;
+  [[c0,-.5,s0],[c1,-.5,s1],[c1,.5,s1],[c0,-.5,s0],[c1,.5,s1],[c0,.5,s0]].forEach(v=>{P.push(...v);const l=Math.hypot(v[0],v[2])||1;N.push(v[0]/l,0,v[2]/l)});
+  [[0,.5,0],[c0,.5,s0],[c1,.5,s1]].forEach(v=>{P.push(...v);N.push(0,1,0)});[[0,-.5,0],[c1,-.5,s1],[c0,-.5,s0]].forEach(v=>{P.push(...v);N.push(0,-1,0)})}return{p:new Float32Array(P),n:new Float32Array(N)}}
 function unitCube(){const P=[],N=[];const f=(n,u,v)=>{const c=[n[0]*.5,n[1]*.5,n[2]*.5];const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
     q.forEach(([a,b])=>{P.push(c[0]+u[0]*a*.5+v[0]*b*.5,c[1]+u[1]*a*.5+v[1]*b*.5,c[2]+u[2]*a*.5+v[2]*b*.5);N.push(...n)})};
   f([1,0,0],[0,0,-1],[0,1,0]);f([-1,0,0],[0,0,1],[0,1,0]);f([0,1,0],[1,0,0],[0,0,-1]);f([0,-1,0],[1,0,0],[0,0,1]);f([0,0,1],[1,0,0],[0,1,0]);f([0,0,-1],[-1,0,0],[0,1,0]);
@@ -3114,7 +3121,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
   src:['Flightcase-Bau (Richtwerte)','https://de.wikipedia.org/wiki/Flightcase'],
   render(root){
     const uid=()=>Math.random().toString(36).slice(2,9);
-    const def={name:'Neues Case',type:'rack',he:8,depth:450,iw:600,ih:400,id:400,wall:9.5,foam:20,lidF:120,lidR:120,fach:3,wheels:false,labels:true,comps:[],sel:null,cat:'Alle',q:''};
+    const def={name:'Neues Case',type:'rack',he:8,depth:450,iw:600,ih:400,id:400,wall:9.5,foam:20,lidF:120,lidR:120,fach:3,wheels:false,labels:true,lid:'open',xr:'real',comps:[],sel:null,cat:'Alle',q:''};
     const st=Object.assign(def,store.get('case',{}));
     const custom=()=>store.get('caseLib',[]);
     const lib=()=>[...CASE_LIB.map(cbLibItem),...custom()];
@@ -3145,7 +3152,8 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
           <div class="grid g3 f-box"><div class="field"><label>Innen B</label><input type="number" id="iw" min="50" step="10" value="${st.iw}"></div><div class="field"><label>Innen H</label><input type="number" id="ih" min="30" step="10" value="${st.ih}"></div><div class="field"><label>Innen T</label><input type="number" id="id" min="50" step="10" value="${st.id}"></div></div>
           <div class="grid g2"><div class="field"><label>Wandstärke (mm)</label><select id="wall">${opts([[7,'7 mm'],[9.5,'9,5 mm'],[12,'12 mm']],st.wall)}</select></div><div class="field f-box"><label>Schaumstoff (mm)</label><input type="number" id="foam" min="0" max="100" step="5" value="${st.foam}"></div>
             <div class="field f-trunk"><label>Fächer</label><input type="number" id="fach" min="1" max="8" value="${st.fach}"></div></div>
-          <label class="check"><input type="checkbox" id="wheels" ${st.wheels?'checked':''}> Rollen (4 Stück, 100 mm)</label>
+          <div class="grid g2"><div class="field"><label>Deckel</label><select id="lid">${opts([['open','offen / abgenommen'],['closed','geschlossen'],['none','ausblenden']],st.lid||'open')}</select></div><div class="field"><label>Darstellung</label><select id="xr">${opts([['real','Realistisch'],['xray','Röntgen (Wände transparent)']],st.xr||'real')}</select></div></div>
+          <label class="check"><input type="checkbox" id="wheels" ${st.wheels?'checked':''}> Rollen (4 Stück, 100 mm, 2 mit Bremse)</label>
           <label class="check"><input type="checkbox" id="labels" ${st.labels?'checked':''}> Beschriftung in 3D anzeigen</label></div>
         <div class="card mb"><h2>Geräte-Bibliothek</h2><p class="sub">Klick fügt ins Case ein · Richtmaße, bitte mit Datenblatt prüfen</p>
           <div class="field"><input type="text" id="libq" placeholder="Gerät suchen …" value="${esc(st.q)}"></div>
@@ -3189,10 +3197,12 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
     const cv=$('#gl',root),ov=$('#ov',root),gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true,alpha:true});
     if(!gl){$('#view',root).innerHTML='<div class="empty">WebGL wird von diesem Browser nicht unterstützt.</div>';return}
     const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
-    const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;uniform mat4 M,VP;varying vec3 vn;void main(){vn=mat3(M)*n;gl_Position=VP*M*vec4(p,1.);}`));
-    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vn;uniform vec3 C;uniform float A,L;void main(){vec3 nn=normalize(vn);float d=max(dot(nn,normalize(vec3(.45,.85,.55))),0.)*.65+max(dot(nn,normalize(vec3(-.6,.35,-.4))),0.)*.3+.45;gl_FragColor=vec4(mix(C*d,C,L),A);}`));
+    const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;uniform mat4 M,VP;varying vec3 vn,vw;void main(){vec4 w=M*vec4(p,1.);vw=w.xyz;vn=mat3(M)*n;gl_Position=VP*w;}`));
+    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec3 vn,vw;uniform vec3 C,E;uniform float A,L,S;void main(){vec3 nn=normalize(vn);vec3 l1=normalize(vec3(.45,.85,.55)),l2=normalize(vec3(-.6,.35,-.4));float d=max(dot(nn,l1),0.)*.65+max(dot(nn,l2),0.)*.3+.45;
+  vec3 v=normalize(E-vw);float sp=pow(max(dot(nn,normalize(l1+v)),0.),48.)+.5*pow(max(dot(nn,normalize(l2+v)),0.),24.);vec3 r=reflect(-v,nn);vec3 env=mix(vec3(.07,.08,.1),vec3(.95,.97,1.),smoothstep(-.25,.65,r.y));
+  vec3 col=mix(C*d,C,L);col=mix(col,col*.35+env*.7,S*.6)+sp*S*.85;gl_FragColor=vec4(col,A);}`));
     gl.linkProgram(prog);gl.useProgram(prog);
-    const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),M:gl.getUniformLocation(prog,'M'),VP:gl.getUniformLocation(prog,'VP'),C:gl.getUniformLocation(prog,'C'),A:gl.getUniformLocation(prog,'A'),L:gl.getUniformLocation(prog,'L')};
+    const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),M:gl.getUniformLocation(prog,'M'),VP:gl.getUniformLocation(prog,'VP'),C:gl.getUniformLocation(prog,'C'),A:gl.getUniformLocation(prog,'A'),L:gl.getUniformLocation(prog,'L'),S:gl.getUniformLocation(prog,'S'),E:gl.getUniformLocation(prog,'E')};
     const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
     const cube=unitCube(),cubeP=buf(cube.p),cubeN=buf(cube.n),edgeP=buf(CUBE_EDGES),edgeN=buf(new Float32Array(CUBE_EDGES.length));
     const hex2=h=>{const n=parseInt(h.replace('#',''),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
@@ -3202,15 +3212,91 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       gl.uniformMatrix4fv(loc.M,false,M);gl.uniform3fv(loc.C,col);gl.uniform1f(loc.A,a);gl.uniform1f(loc.L,lin);gl.drawArrays(mode,0,count)};
     const boxM=(x,y,z,w,h,d,rot=0)=>M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.mul(M4.ry(rot),M4.sc(rot?d:w,h,rot?w:d)));
     const box=(x,y,z,w,h,d,col,a=1,edges=true,ecol=[0.05,0.06,0.08])=>{const M=M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.sc(w,h,d));drawMesh(cubeP,cubeN,36,M,col,a);if(edges)drawMesh(edgeP,edgeN,24,M,ecol,a<1?Math.min(1,a*1.6+0.15):1,1,gl.LINES)};
+    // ---------- Realistisches Case: Multiplex, Alu-Profile, Kugelecken, Verschlüsse, Griffe, Rollen ----------
+    const SPH=unitSphere(16,10),SPHL=unitSphere(7,4),CYL=unitCyl(20),CUB=unitCube();
+    const MAT={panel:[[0.055,0.055,0.06],0.16],alu:[[0.64,0.66,0.69],0.55],alu2:[[0.88,0.9,0.92],0.6],aluD:[[0.22,0.23,0.25],0.3],chrome:[[0.72,0.74,0.77],1],dark:[[0.025,0.025,0.03],0.12],
+      rubber:[[0.035,0.035,0.04],0.22],blue:[[0.1,0.2,0.42],0.35],hub:[[0.42,0.44,0.47],0.6],foam:[[0.16,0.16,0.18],0.02],hinge:[[0.62,0.64,0.67],0.75]};
+    let hw=null,hwKey='';
+    const lidH=O=>O.H<220?Math.round(O.H*0.35):clamp(Math.round(O.H*0.22/10)*10,60,150);
+    const buildHW=()=>{
+      const G={};const add=(k,pr,M)=>{const o=G[k]||(G[k]={p:[],n:[]}),i=M4.inv(M),P=pr.p,N=pr.n;for(let v=0;v<P.length;v+=3){const x=P[v],y=P[v+1],z=P[v+2];
+        o.p.push(M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]);const a=N[v],b=N[v+1],c=N[v+2];
+        const nx=i[0]*a+i[1]*b+i[2]*c,ny=i[4]*a+i[5]*b+i[6]*c,nz=i[8]*a+i[9]*b+i[10]*c,l=Math.hypot(nx,ny,nz)||1;o.n.push(nx/l,ny/l,nz/l)}};
+      const I=inner(),O=outer(),t=st.wall+3,T=st.wall,ox=-t,oy=-t,oz=isRack()?-(t+st.lidF):-t,gy=oy-(st.wheels?100:0),lid=st.lid||'open';
+      const f=2,P=24,sb=22,so=f+2.5;
+      const mk=B=>({b:(k,x,y,z,w,h,d)=>add(k,CUB,M4.mul(B,M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.sc(w,h,d)))),
+        sp:(k,pr,x,y,z,rx,ry,rz)=>add(k,pr,M4.mul(B,M4.mul(M4.tr(x,y,z),M4.sc(2*rx,2*ry,2*rz)))),
+        cyl:(k,ax,x,y,z,r,len)=>{const R=ax==='x'?M4.rz(Math.PI/2):ax==='z'?M4.rx(Math.PI/2):M4.id();add(k,CYL,M4.mul(B,M4.mul(M4.tr(x,y,z),M4.mul(R,M4.sc(2*r,len,2*r)))))}});
+      const faceOps=(g,W,H,D)=>({
+        fb:(k,fc,a,y,off,w,h,th)=>{if(fc==='z0')g.b(k,a-w/2,y-h/2,-off-th,w,h,th);else if(fc==='zD')g.b(k,a-w/2,y-h/2,D+off,w,h,th);else if(fc==='x0')g.b(k,-off-th,y-h/2,a-w/2,th,h,w);else g.b(k,W+off,y-h/2,a-w/2,th,h,w)},
+        fs:(k,pr,fc,a,y,off,r,fl)=>{if(fc==='z0')g.sp(k,pr,a,y,-off,r,r,fl);else if(fc==='zD')g.sp(k,pr,a,y,D+off,r,r,fl);else if(fc==='x0')g.sp(k,pr,-off,y,a,fl,r,r);else g.sp(k,pr,W+off,y,a,fl,r,r)},
+        fc:(k,fc,a,y,off,r,len)=>{if(fc==='z0')g.cyl(k,'x',a,y,-off,r,len);else if(fc==='zD')g.cyl(k,'x',a,y,D+off,r,len);else if(fc==='x0')g.cyl(k,'z',-off,y,a,r,len);else g.cyl(k,'z',W+off,y,a,r,len)}});
+      // Alu-Winkelprofil an einer Kante (mit Sicke und Nieten)
+      const edge=(g,S,ax,u,v)=>{const o=[0,1,2].filter(i=>i!==ax);for(let k=0;k<2;k++){const fa=o[k],ot=o[1-k],side=k?v:u,os=k?u:v,pos=[0,0,0],size=[0,0,0];
+        size[ax]=S[ax];pos[fa]=side?S[fa]:-f;size[fa]=f;pos[ot]=os?S[ot]-P:0;size[ot]=P;g.b('alu',...pos,...size);
+        const rp=[...pos],rs=[...size];rp[fa]=side?S[fa]+f:-f-0.6;rs[fa]=0.6;rp[ot]=os?S[ot]-P*0.3-1.5:P*0.3-1.5;rs[ot]=3;g.b('alu2',...rp,...rs);
+        const n=Math.max(2,Math.round(S[ax]/110));for(let r=1;r<n;r++){const c=[0,0,0],rr=[3,3,3];c[ax]=S[ax]*r/n;c[fa]=side?S[fa]+f:-f;rr[fa]=1.3;c[ot]=os?S[ot]-P*0.68:P*0.68;g.sp('chrome',SPHL,...c,...rr)}}};
+      // Kugelecke bzw. Eckwinkel (skip = Achse ohne Blech, z. B. an der Deckelfuge)
+      const corner=(g,c,s,skip=-1,off=f)=>{if(skip<0)g.sp('chrome',SPH,c[0]+s[0]*5,c[1]+s[1]*5,c[2]+s[2]*5,16,16,16);const L=skip<0?46:36;
+        for(let k=0;k<3;k++){if(k===skip)continue;const p=[0,0,0],z=[0,0,0];for(let j=0;j<3;j++){if(j===k){p[j]=c[j]+(s[j]>0?off:-off-1.8);z[j]=1.8}else{p[j]=s[j]<0?c[j]:c[j]-L;z[j]=L}}g.b('chrome',...p,...z);
+          [[0.75,0.3],[0.3,0.75]].forEach(([u,v])=>{const q=[0,0,0],r=[2.8,2.8,2.8];let m=0;for(let j=0;j<3;j++){if(j===k){q[j]=c[j]+s[j]*(off+1.8);r[j]=1.2}else{const fr=m++?v:u;q[j]=c[j]-s[j]*L*fr}}g.sp('chrome',SPHL,...q,...r)})}};
+      const ringY=(g,W,D,y0,h,o,k)=>{g.b(k,-o,y0,-o,W+2*o,h,o);g.b(k,-o,y0,D,W+2*o,h,o);g.b(k,-o,y0,0,o,h,D);g.b(k,W,y0,0,o,h,D)};
+      const ringZ=(g,W,H,z0,len,o,k)=>{g.b(k,-o,-o,z0,W+2*o,o,len);g.b(k,-o,H,z0,W+2*o,o,len);g.b(k,-o,0,z0,o,H,len);g.b(k,W,0,z0,o,H,len)};
+      const rivets=(F,fc,a,y,off,w,h)=>[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>F.fs('chrome',SPHL,fc,a+u*(w/2-5),y+v*(h/2-5),off,2.6,1.2));
+      const handle=(F,fc,a,y)=>{F.fb('chrome',fc,a,y,f,134,94,2.2);F.fb('dark',fc,a,y+5,f+2.2,106,62,0.4);F.fc('rubber',fc,a,y-13,f+9,9,92);F.fb('chrome',fc,a-49,y-12,f+2.2,9,20,8);F.fb('chrome',fc,a+49,y-12,f+2.2,9,20,8);rivets(F,fc,a,y,f+2.2,134,94);F.fs('chrome',SPHL,fc,a,y+41,f+2.2,2.6,1.2);F.fs('chrome',SPHL,fc,a,y-41,f+2.2,2.6,1.2)};
+      // Butterfly-Verschluss: Schließteil (Korpus) und Flügel (Deckel); vert = Fuge senkrecht
+      const catchL=(F,fc,a,y,vert)=>{const w=vert?56:72,h=vert?72:56;F.fb('chrome',fc,a,y,so,w,h,2);F.fb('dark',fc,a,y,so+2,w-18,h-18,0.4);F.fb('chrome',fc,vert?a-w/2+9:a,vert?y:y+h/2-9,so+2,vert?18:16,vert?16:18,6);rivets(F,fc,a,y,so+2,w,h)};
+      const wing=(F,fc,a,y)=>{const w=72,h=52;F.fb('chrome',fc,a,y,so,w,h,2);F.fb('dark',fc,a,y,so+2,w-16,h-16,0.4);F.fs('chrome',SPH,fc,a,y,so+3.5,15,2.4);F.fb('chrome',fc,a,y,so+4,44,9,2.6);F.fs('chrome',SPHL,fc,a,y,so+6,4.5,2.5);rivets(F,fc,a,y,so+2,w,h)};
+      const caster=(g,x,z,brake)=>{g.b('chrome',x-36,-3.5,z-32,72,3.5,64);[[-28,-24],[28,-24],[-28,24],[28,24]].forEach(([u,v])=>g.sp('chrome',SPHL,x+u,-4,z+v,4,1.6,4));
+        g.cyl('chrome','y',x,-10,z,25,9);const wz=z+12;g.b('chrome',x-20,-15,z-16,40,4,46);g.b('chrome',x-20,-62,wz-14,4,48,28);g.b('chrome',x+16,-62,wz-14,4,48,28);
+        g.cyl('blue','x',x,-60,wz,40,28);g.cyl('hub','x',x,-60,wz,25,30);g.cyl('chrome','x',x,-60,wz,7,44);if(brake){g.b('chrome',x-14,-30,wz-58,28,3,34);g.b('chrome',x-14,-34,wz-60,28,7,4)}};
+      const xPos=(W)=>W>450?[W*0.22,W*0.78]:[W/2];
+      // Schale (offen nach +y)
+      const shell=(B,W,H,D,o)=>{const g=mk(B),F=faceOps(g,W,H,D);
+        g.b('panel',0,0,0,W,T,D);g.b('panel',0,0,0,T,H,D);g.b('panel',W-T,0,0,T,H,D);g.b('panel',0,0,0,W,H,T);g.b('panel',0,0,D-T,W,H,T);
+        const S=[W,H,D];[[0,0,0],[0,0,1],[2,0,0],[2,1,0],[1,0,0],[1,1,0],[1,0,1],[1,1,1]].forEach(([ax,u,v])=>edge(g,S,ax,u,v));
+        ringY(g,W,D,H-sb,sb,so,'alu');ringY(g,W,D,H-sb/2-0.8,1.6,so+0.6,'aluD');[H-4.5,H-sb+3].forEach(y=>ringY(g,W,D,y,1.4,so+0.7,'alu2'));
+        g.b('alu',0,H,0,W,2.5,T+2);g.b('alu',0,H,D-T-2,W,2.5,T+2);g.b('alu',0,H,0,T+2,2.5,D);g.b('alu',W-T-2,H,0,T+2,2.5,D);
+        [[0,0],[W,0],[0,D],[W,D]].forEach(([x,z])=>{corner(g,[x,0,z],[x?1:-1,-1,z?1:-1]);corner(g,[x,H,z],[x?1:-1,1,z?1:-1],1,so)});
+        if(o.handles&&H>150)['x0','xW'].forEach(fc=>handle(F,fc,D/2,Math.max(70,Math.min(H*0.58,H-sb-70))));
+        if(o.latch)o.latch.faces.forEach(fc=>{const ps=o.latch.pos?o.latch.pos(fc):(fc[0]==='z'?xPos(W):(D>650?[D/2]:[]));ps.forEach(a=>o.latch.part==='catch'?catchL(F,fc,a,H-30,false):wing(F,fc,a,H-28))});
+        if(o.hinge)g.b('hinge',0,H-12,D+so,W,12,2.5);
+        if(o.foam){const fm=Math.min(o.foam,H-t-2);g.b('foam',t,t,t,W-2*t,fm,D-2*t);if(o.walls){g.b('foam',t,t,t,o.foam,H-t,D-2*t);g.b('foam',W-t-o.foam,t,t,o.foam,H-t,D-2*t);g.b('foam',t,t,t,W-2*t,H-t,o.foam);g.b('foam',t,t,D-t-o.foam,W-2*t,H-t,o.foam)}}
+        if(o.wheels)[[70,70,1],[W-70,70,1],[70,D-70,0],[W-70,D-70,0]].forEach(([x,z,br])=>caster(g,x,z,br));return g};
+      // Rack-Korpus (vorn und hinten offen)
+      const tube=(B,W,H,D)=>{const g=mk(B),F=faceOps(g,W,H,D);
+        g.b('panel',0,0,0,W,T,D);g.b('panel',0,H-T,0,W,T,D);g.b('panel',0,0,0,T,H,D);g.b('panel',W-T,0,0,T,H,D);
+        [[2,0,0],[2,1,0],[2,0,1],[2,1,1]].forEach(([ax,u,v])=>edge(g,[W,H,D],ax,u,v));
+        [0,D-sb].forEach(z=>{ringZ(g,W,H,z,sb,so,'alu');ringZ(g,W,H,z+sb/2-0.8,1.6,so+0.6,'aluD');[z+3,z+sb-4.5].forEach(zz=>ringZ(g,W,H,zz,1.4,so+0.7,'alu2'))});
+        [-2.5,D].forEach(z=>{g.b('alu',0,0,z,W,T+2,2.5);g.b('alu',0,H-T-2,z,W,T+2,2.5);g.b('alu',0,0,z,T+2,H,2.5);g.b('alu',W-T-2,0,z,T+2,H,2.5)});
+        [0,W].forEach(x=>[0,H].forEach(y=>[0,D].forEach(z=>corner(g,[x,y,z],[x?1:-1,y?1:-1,z?1:-1],2,so))));
+        if(H>=150)['x0','xW'].forEach(fc=>handle(F,fc,D/2,H/2));
+        const ys=H>420?[H*0.25,H*0.75]:[H/2];['x0','xW'].forEach(fc=>ys.forEach(y=>{if(st.lidF)catchL(F,fc,30,y,true);if(st.lidR)catchL(F,fc,D-30,y,true)}));
+        if(st.type==='shock'){[[t+14,t+14],[W-t-14,t+14],[t+14,H-t-14],[W-t-14,H-t-14]].forEach(([x,y])=>[40,D-40].forEach(z=>g.cyl('rubber','z',x,y,z,13,36)))}
+        if(st.wheels)[[70,70,1],[W-70,70,1],[70,D-70,0],[W-70,D-70,0]].forEach(([x,z,br])=>caster(g,x,z,br));return{g,ys}};
+      if(isRack()){const Lf=st.lidF?st.lidF+t:0,Lr=st.lidR?st.lidR+t:0,bd=O.D-Lf-Lr;const {ys}=tube(M4.tr(ox,oy,oz+Lf),O.W,O.H,bd);
+        const lp=fc=>ys.map(y=>O.H-y),zc=oz+O.D/2-O.H/2;
+        if(lid!=='none')[[Lf,0],[Lr,1]].forEach(([L,rear])=>{if(!L)return;let B;
+          if(lid==='closed')B=rear?M4.mul(M4.tr(ox,oy,oz+O.D),M4.rx(-Math.PI/2)):M4.mul(M4.tr(ox,oy+O.H,oz),M4.rx(Math.PI/2));
+          else B=M4.tr(rear?ox-140-O.W:ox+O.W+140,gy+21,zc);
+          shell(B,O.W,L,O.H,{latch:{faces:['x0','xW'],part:'wing',pos:lp}})})}
+      else{const LH=lidH(O),bh=O.H-LH,hinged=st.type!=='box';
+        shell(M4.tr(ox,oy,oz),O.W,bh,O.D,{handles:true,latch:{faces:hinged?['z0','x0','xW']:['z0','zD','x0','xW'],part:'catch'},hinge:hinged,foam:st.foam,walls:true,wheels:st.wheels});
+        if(lid!=='none'){const Bc=M4.mul(M4.tr(ox,oy+O.H,oz+O.D),M4.rx(Math.PI));let B=Bc;
+          if(lid==='open'){if(hinged){const yS=oy+bh,zR=oz+O.D+so;B=M4.mul(M4.mul(M4.tr(0,yS,zR),M4.mul(M4.rx(1.78),M4.tr(0,-yS,-zR))),Bc)}else B=M4.tr(ox+O.W+140,gy+21,oz)}
+          shell(B,O.W,LH,O.D,{latch:{faces:hinged?['zD','x0','xW']:['z0','zD','x0','xW'],part:'wing'},foam:st.foam?Math.min(st.foam,30):0})}}
+      if(hw)Object.values(hw).forEach(m=>{gl.deleteBuffer(m.P);gl.deleteBuffer(m.N)});
+      hw={};Object.entries(G).forEach(([k,o])=>{hw[k]={P:buf(new Float32Array(o.p)),N:buf(new Float32Array(o.n)),count:o.p.length/3}})};
     // Kamera
-    const cam={yaw:-0.65,pitch:0.42,dist:1600,tx:0,ty:0,tz:0};
-    const fitCam=()=>{const O=outer();cam.dist=Math.hypot(O.W,O.H,O.D)*1.35;cam.tx=0;cam.ty=0;cam.tz=0};
+    const cam={yaw:0.62,pitch:0.5,dist:1600,tx:0,ty:0,tz:0};
+    const fitCam=()=>{const O=outer(),L=st.lid||'open';let w=O.W,h=O.H,tx=0;if(L==='open'){if(isRack()&&(st.lidF||st.lidR))w=O.W*3+280;else if(st.type==='box'){w=O.W*2+140;tx=(O.W+140)/2}else if(!isRack())h=O.H+O.D*0.8}
+      cam.dist=Math.hypot(w,h,O.D)*(w>O.W*1.5?1.12:1.25);cam.tx=tx;cam.ty=0;cam.tz=0};
     const eye=()=>{const I=inner(),c=[I.W/2+cam.tx,I.H/2+cam.ty,I.D/2+cam.tz];return{c,e:[c[0]+cam.dist*Math.cos(cam.pitch)*Math.sin(cam.yaw),c[1]+cam.dist*Math.sin(cam.pitch),c[2]-cam.dist*Math.cos(cam.pitch)*Math.cos(cam.yaw)]}};
     const resize=()=>{const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);[cv,ov].forEach(c=>{c.width=Math.max(1,r.width*dp);c.height=Math.max(1,r.height*dp)})};
     let dirty=true,raf;
     function render(){raf=requestAnimationFrame(render);if(!dirty)return;dirty=false;
       gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
-      const {c,e}=eye(),P=M4.persp(0.75,cv.width/cv.height,10,cam.dist*8);VP=M4.mul(P,M4.look(e,c,[0,1,0]));gl.uniformMatrix4fv(loc.VP,false,VP);
+      const {c,e}=eye(),P=M4.persp(0.75,cv.width/cv.height,10,cam.dist*8);P[0]=-P[0];VP=M4.mul(P,M4.look(e,c,[0,1,0]));gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform1f(loc.S,0);
       const I=inner(),O=outer(),t=st.wall+3,ox=-t,oy=-t;const oz=isRack()?-(t+st.lidF):-t;
       // Boden-Raster
       const gy=oy-(st.wheels?100:0);for(let i=-6;i<=6;i++){box(I.W/2+i*200-1,gy-1,I.D/2-1200,2,1,2400,[0.2,0.23,0.3],1,false);box(I.W/2-1200,gy-1,I.D/2+i*200-1,2400,1,2,[0.2,0.23,0.3],1,false)}
@@ -3229,22 +3315,17 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         if(st.type==='shock'){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);box(I.sh-8,I.sh-8,I.sh-8,I.W-2*I.sh+16,I.H-2*I.sh+16,I.D-2*I.sh+16,[0.4,0.45,0.55],0.12);gl.depthMask(true);gl.disable(gl.BLEND)}}
       // Fächer (Truhe)
       if(st.type==='trunk'&&st.fach>1)for(let i=1;i<st.fach;i++)box(I.W*i/st.fach-4,0,0,8,I.H*0.9,I.D,[0.55,0.45,0.32],1);
-      // Gehäuse (transparent)
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-      const wood=[0.3,0.31,0.35],al=[0.8,0.82,0.85],a=0.32,se=[0.55,0.58,0.65];
-      box(ox,oy,oz,O.W,t,O.D,wood,0.9,true,se);box(ox,oy,oz,t,O.H,O.D,wood,a,true,se);box(ox+O.W-t,oy,oz,t,O.H,O.D,wood,a,true,se);box(ox,oy+O.H-t,oz,O.W,t,O.D,wood,0.1,true,se);box(ox,oy,oz+O.D-t,O.W,O.H,t,wood,isRack()?0.14:a,true,se);
-      if(!isRack())box(ox,oy,oz,O.W,O.H,t,wood,0.08,true,se);
-      if(st.foam&&!isRack()){const f=st.foam;box(0,0,0,I.W,f,I.D,[0.22,0.22,0.25],0.6,false);box(0,0,0,f,I.H,I.D,[0.15,0.15,0.17],0.2,false);box(I.W-f,0,0,f,I.H,I.D,[0.15,0.15,0.17],0.2,false);box(0,0,I.D-f,I.W,I.H,f,[0.15,0.15,0.17],0.2,false)}
-      if(isRack()){box(ox,oy,oz,O.W,O.H,st.lidF+t,wood,0.07);box(ox,oy,oz+O.D-st.lidR-t,O.W,O.H,st.lidR+t,wood,0.07)}
-      gl.depthMask(true);gl.disable(gl.BLEND);
-      // Alu-Kanten, Ecken, Griffe, Rollen
-      const ew=12;[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>{const x=ox+i*(O.W-ew),y=oy+j*(O.H-ew);box(x,y,oz,ew,ew,O.D,al,1,false);box(ox+i*(O.W-ew),oy,oz+j*(O.D-ew),ew,O.H,ew,al,1,false);box(ox,oy+i*(O.H-ew),oz+j*(O.D-ew),O.W,ew,ew,al,1,false);
-        [0,1].forEach(k=>box(ox+i*(O.W-22)-2,oy+j*(O.H-22)-2,oz+k*(O.D-22)-2,26,26,26,[0.85,0.87,0.9],1,false))});
-      [0,1].forEach(i=>box(ox+i*(O.W+2)-(i?0:30)+(i?0:2),oy+O.H*0.6,oz+O.D/2-70,28,24,140,[0.12,0.12,0.13],1,false));
-      if(st.wheels)[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>box(ox+30+i*(O.W-110),gy,oz+30+j*(O.D-110),50,100,50,[0.12,0.12,0.13],1,false));
+      // Gehäuse (realistisch / Röntgen)
+      const key=JSON.stringify([st.type,st.he,st.depth,st.iw,st.ih,st.id,st.wall,st.foam,st.lidF,st.lidR,st.wheels,st.lid]);if(key!==hwKey){buildHW();hwKey=key}
+      gl.uniform3fv(loc.E,e);const xr=st.xr==='xray',blendK=xr?{panel:0.2,foam:0.3}:{};
+      Object.entries(hw).forEach(([k,m])=>{if(blendK[k])return;gl.uniform1f(loc.S,MAT[k][1]);drawMesh(m.P,m.N,m.count,M4.id(),MAT[k][0],1)});
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(loc.S,0);
+      box(ox-25,gy+0.6,oz-25,O.W+50,0.4,O.D+50,[0,0,0],0.4,false);
+      Object.entries(hw).forEach(([k,m])=>{if(!blendK[k])return;gl.uniform1f(loc.S,MAT[k][1]);drawMesh(m.P,m.N,m.count,M4.id(),MAT[k][0],blendK[k])});
+      gl.uniform1f(loc.S,0);gl.depthMask(true);gl.disable(gl.BLEND);
       drawLabels(I)}
     const proj=v=>{const p=M4.xf(VP,[v[0],v[1],v[2],1]);return p[3]>0?[(p[0]/p[3]*0.5+0.5)*ov.width,(1-(p[1]/p[3]*0.5+0.5))*ov.height]:null};
-    function drawLabels(){const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);if(!st.labels)return;const dp=Math.min(2,devicePixelRatio||1);x.font=`600 ${11*dp}px Inter,Arial`;x.textAlign='center';
+    function drawLabels(){const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);if(!st.labels||(st.lid==='closed'&&st.xr!=='xray'))return;const dp=Math.min(2,devicePixelRatio||1);x.font=`600 ${11*dp}px Inter,Arial`;x.textAlign='center';
       st.comps.forEach(c=>{const s=sz(c),p=proj([c.x+s.w/2,c.y+(c.he&&isRack()?c.he*HE/2:c.h+12),c.z+(c.he&&isRack()?-4:s.d/2)]);if(!p)return;const t=c.name.length>28?c.name.slice(0,26)+'…':c.name,w=x.measureText(t).width+10*dp;
         x.fillStyle=c.id===st.sel?'rgba(112,144,255,.92)':'rgba(10,12,18,.72)';x.fillRect(p[0]-w/2,p[1]-9*dp,w,18*dp);x.fillStyle='#fff';x.fillText(t,p[0],p[1]+4*dp)})}
     // ---------- Interaktion ----------
@@ -3261,8 +3342,8 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         if(best.he&&isRack())drag={mode:'rack',c:best,y0:e.clientY,slot0:best.slot};else{const py=best.y;const t=(py-R.o[1])/R.d[1];const hit=[R.o[0]+R.d[0]*t,py,R.o[2]+R.d[2]*t];drag={mode:'move',c:best,py,off:[best.x-hit[0],best.z-hit[2]]}}}
       else drag={mode:e.button===2||e.shiftKey?'pan':'orbit',x:e.clientX,y:e.clientY};dirty=true});
     cv.addEventListener('pointermove',e=>{if(!drag)return;
-      if(drag.mode==='orbit'){cam.yaw+=(e.clientX-drag.x)*0.008;cam.pitch=clamp(cam.pitch+(e.clientY-drag.y)*0.006,-1.45,1.45);drag.x=e.clientX;drag.y=e.clientY}
-      else if(drag.mode==='pan'){const k=cam.dist/700;cam.tx-=Math.cos(cam.yaw)*(e.clientX-drag.x)*k;cam.tz-=Math.sin(cam.yaw)*(e.clientX-drag.x)*k;cam.ty+=(e.clientY-drag.y)*k;drag.x=e.clientX;drag.y=e.clientY}
+      if(drag.mode==='orbit'){cam.yaw-=(e.clientX-drag.x)*0.008;cam.pitch=clamp(cam.pitch+(e.clientY-drag.y)*0.006,-1.45,1.45);drag.x=e.clientX;drag.y=e.clientY}
+      else if(drag.mode==='pan'){const k=cam.dist/700;cam.tx+=Math.cos(cam.yaw)*(e.clientX-drag.x)*k;cam.tz+=Math.sin(cam.yaw)*(e.clientX-drag.x)*k;cam.ty+=(e.clientY-drag.y)*k;drag.x=e.clientX;drag.y=e.clientY}
       else if(drag.mode==='move'){const R=ray(e.clientX,e.clientY);if(Math.abs(R.d[1])>1e-6){const t=(drag.py-R.o[1])/R.d[1];const c=drag.c;c.y=drag.py;c.x=Math.round((R.o[0]+R.d[0]*t+drag.off[0])/5)*5;c.z=Math.round((R.o[2]+R.d[2]*t+drag.off[1])/5)*5;place(c);renderList(true)}}
       else if(drag.mode==='rack'){const r=cv.getBoundingClientRect(),dy=(e.clientY-drag.y0)/r.height*cam.dist*0.9;const ns=clamp(Math.round(drag.slot0+dy/HE),1,Math.max(1,st.he-drag.c.he+1));if(ns!==drag.c.slot){const c=drag.c;const blocked=st.comps.some(o=>o!==c&&o.he&&o.slot<ns+c.he&&o.slot+o.he>ns);if(!blocked){c.slot=ns;relayout();renderList(true)}}}
       dirty=true});
@@ -3272,7 +3353,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       if(e.key==='r'||e.key==='R'){if(!(c.he&&isRack())){c.rot=c.rot?0:1;place(c);relayout();save();renderList();calc()}}
       if(e.key==='Delete'||e.key==='Backspace'){st.comps=st.comps.filter(x=>x!==c);st.sel=null;relayout();save();renderList();calc()}dirty=true};
     document.addEventListener('keydown',keyH);
-    $$('[data-cam]',root).forEach(b=>b.onclick=()=>{const v=b.dataset.cam;cam.tx=cam.ty=cam.tz=0;if(v==='iso'){cam.yaw=-0.65;cam.pitch=0.42}if(v==='front'){cam.yaw=0;cam.pitch=0.02}if(v==='top'){cam.yaw=0;cam.pitch=1.45}if(v==='side'){cam.yaw=-Math.PI/2;cam.pitch=0.05}fitCam();dirty=true});
+    $$('[data-cam]',root).forEach(b=>b.onclick=()=>{const v=b.dataset.cam;cam.tx=cam.ty=cam.tz=0;if(v==='iso'){cam.yaw=0.62;cam.pitch=0.5}if(v==='front'){cam.yaw=0;cam.pitch=0.02}if(v==='top'){cam.yaw=0;cam.pitch=1.45}if(v==='side'){cam.yaw=Math.PI/2;cam.pitch=0.05}fitCam();dirty=true});
     $('#png',root).onclick=()=>{dirty=true;render();cancelAnimationFrame(raf);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.fillStyle='#0b0e15';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);x.drawImage(ov,0,0);
       c.toBlob(b=>download(b,`${slug(st.name)}_3d.png`));render()};
     // ---------- Bibliothek ----------
@@ -3337,7 +3418,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
     const syncType=()=>{$$('.f-rack',root).forEach(e=>e.style.display=isRack()?'':'none');$$('.f-box',root).forEach(e=>e.style.display=isRack()?'none':'');$$('.f-trunk',root).forEach(e=>e.style.display=st.type==='trunk'?'':'none')};
     root.addEventListener('input',e=>{const t=e.target;if(t.closest('#comps')||t.closest('#files')||/^n[A-Z]/.test(t.id))return;if(t.id==='libq'){st.q=t.value;renderLib();return}
       const prevType=st.type;st.name=$('#cname',root).value;st.type=$('#ctype',root).value;['he','depth','iw','ih','id','foam','lidF','lidR','fach'].forEach(k=>st[k]=Math.max(0,parseFloat($('#'+k,root).value)||0));st.wall=parseFloat($('#wall',root).value)||9.5;
-      st.wheels=$('#wheels',root).checked;st.labels=$('#labels',root).checked;
+      st.wheels=$('#wheels',root).checked;st.labels=$('#labels',root).checked;const prevLid=st.lid;st.lid=$('#lid',root).value;st.xr=$('#xr',root).value;if(prevLid!==st.lid)fitCam();dirty=true;
       if(prevType!==st.type){const p=CASE_PRESETS[st.type];Object.assign(st,p);['he','depth','iw','ih','id'].forEach(k=>$('#'+k,root).value=st[k]);st.comps.forEach(c=>{const L=lib().find(x=>x.id===c.libId);c.he=isRack()&&L&&L.he?L.he:0;c.y=9999});fitCam()}
       syncType();relayout();save();renderList();calc()});
     root.addEventListener('change',e=>{if(e.target.name==='cbcat'){st.cat=e.target.value;renderLib()}});
@@ -3356,7 +3437,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         <img src="${img}" style="width:100%;border-radius:6px;margin-bottom:10px">
         <table style="width:100%;border-collapse:collapse;margin-bottom:10px"><tr><td ${td}>Innenmaß B × H × T</td><td ${td}><b>${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</b></td></tr><tr><td ${td}>Außenmaß (ca.)</td><td ${td}><b>${nf(O.W)} × ${nf(O.H)} × ${nf(O.D)} mm</b></td></tr>
           ${isRack()?`<tr><td ${td}>Rack</td><td ${td}><b>${st.he} HE, Einbautiefe ${st.depth} mm, Deckel vorne ${st.lidF} / hinten ${st.lidR} mm${st.type==='shock'?', Shock-Mount':''}</b></td></tr>`:`<tr><td ${td}>Schaumstoff</td><td ${td}><b>${st.foam} mm${st.type==='trunk'?`, ${st.fach} Fächer`:''}</b></td></tr>`}
-          <tr><td ${td}>Material</td><td ${td}><b>${st.wall} mm Multiplex, Alu-Profile, Kugelecken, Klappgriffe${st.wheels?', 4 Rollen (2 gebremst)':''}</b></td></tr></table>
+          <tr><td ${td}>Material</td><td ${td}><b>${st.wall} mm Multiplex, Alu-Winkel- und Schließprofile, Kugelecken, Butterfly-Verschlüsse, Schalengriffe${st.wheels?', 4 Lenkrollen 100 mm (2 gebremst)':''}</b></td></tr></table>
         <table style="width:100%;border-collapse:collapse;font-size:9.5pt"><tr style="background:#f2f2f2"><th ${td}>#</th><th ${td}>Gerät</th><th ${td}>B×H×T mm</th><th ${td}>Platz</th><th ${td}>kg</th></tr>${st.comps.map((c,i)=>`<tr><td ${td}>${i+1}</td><td ${td}>${esc(c.name)}</td><td ${td}>${c.he&&isRack()?`${c.he} HE × ${c.d}`:`${nf(c.w)}×${nf(c.h)}×${nf(c.d)}`}</td><td ${td}>${c.he&&isRack()?'HE '+c.slot:'frei'}</td><td ${td}>${nfa(c.kg,1)}</td></tr>`).join('')}</table>
         <p style="color:#777;font-size:8.5pt;margin-top:10px">Gerätemaße sind Richtwerte – vor dem Bau mit den Datenblättern und am Gerät prüfen (Stecker, Kabelradien, Lüftung).</p></div>`;
       let ps=$('#printPage');if(!ps){ps=document.createElement('style');ps.id='printPage';document.head.appendChild(ps)}ps.textContent='@media print{@page{size:A4;margin:12mm}}';setTimeout(()=>window.print(),150)};
@@ -3437,7 +3518,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.6 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.7 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');

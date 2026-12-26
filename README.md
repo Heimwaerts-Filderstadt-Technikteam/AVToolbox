@@ -22,7 +22,7 @@ Dashboard mit 19 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **eine
 | Beamer- & Projektionsrechner | Abstand ↔ Bildgröße, Leuchtdichte (cd/m², fL), Beleuchtungsstärke, Kontrast bei Umgebungslicht (ANSI/INFOCOMM 3M), benötigte Lumen, Lens Shift, Betrachtungsabstand, Edge Blending |
 | Blenden- & Belichtungsrechner | f-Stop ↔ T-Stop, Blendenreihen, Blendenabstand, Lichtwert (EV), ND-Filter, Shutter Angle ↔ Verschlusszeit, Telekonverter/Speed Booster |
 | AV-Maße-Umrechner | mm ↔ Pixel ↔ Zoll (DPI/PPI), Bildschirm-/Leinwandgrößen, PPI, LED-Wand (Pitch, Kabinette, Leistung, Ports), Höheneinheiten, Seitenverhältnis |
-| Case-Builder | Flightcases (19"-Rack, Shock-Rack, Transport, Mischpult, Trunk) mit 3D-Ansicht, Geräte-Bibliothek, eigene Geräte, STL/OBJ-Modelle je Gerät, Gewicht, Prüfungen, Stückliste, Datenblatt |
+| Case-Builder | Flightcases (19"-Rack, Shock-Rack, Transport, Mischpult, Trunk) mit realistischer 3D-Ansicht (Alu-Profile, Kugelecken, Butterfly-Verschlüsse, Schalengriffe, Rollen; Deckel offen/zu, Röntgenansicht), Geräte-Bibliothek, eigene Geräte, STL/OBJ-Modelle je Gerät, Gewicht, Prüfungen, Stückliste, Datenblatt |
 
 Die aktuelle Version steht oben rechts in der App.
 
