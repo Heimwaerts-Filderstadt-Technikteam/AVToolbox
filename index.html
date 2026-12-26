@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.5">
+<meta name="version" content="2.6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.5</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.6</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -3038,6 +3038,336 @@ app({id:'avmeasure',title:'AV-Maße-Umrechner',sub:'mm ↔ Pixel ↔ Zoll, Bilds
     root.addEventListener('input',calc);root.addEventListener('change',calc);calc();
   }});
 
+/* --------------------------------------------------------------------
+   18. Case-Builder (Flightcases mit 3D-Ansicht)
+   -------------------------------------------------------------------- */
+ICON.case=I('<rect x="2" y="7" width="20" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M2 13h20M7 7v13M17 7v13"/>');
+// ---- Minimaler WebGL-Renderer (ohne externe Bibliothek) ----
+const M4={
+  id:()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),
+  mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o},
+  persp(fy,asp,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o},
+  look(e,c,u){const z=norm3(sub3(e,c)),x=norm3(cross3(u,z)),y=cross3(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot3(x,e),-dot3(y,e),-dot3(z,e),1])},
+  tr(x,y,z){const o=M4.id();o[12]=x;o[13]=y;o[14]=z;return o},
+  sc(x,y,z){const o=M4.id();o[0]=x;o[5]=y;o[10]=z;return o},
+  ry(a){const o=M4.id(),c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[8]=s;o[10]=c;return o},
+  inv(m){const a=m,o=new Float32Array(16);
+    const b00=a[0]*a[5]-a[1]*a[4],b01=a[0]*a[6]-a[2]*a[4],b02=a[0]*a[7]-a[3]*a[4],b03=a[1]*a[6]-a[2]*a[5],b04=a[1]*a[7]-a[3]*a[5],b05=a[2]*a[7]-a[3]*a[6],
+      b06=a[8]*a[13]-a[9]*a[12],b07=a[8]*a[14]-a[10]*a[12],b08=a[8]*a[15]-a[11]*a[12],b09=a[9]*a[14]-a[10]*a[13],b10=a[9]*a[15]-a[11]*a[13],b11=a[10]*a[15]-a[11]*a[14];
+    let d=b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;if(!d)return M4.id();d=1/d;
+    o[0]=(a[5]*b11-a[6]*b10+a[7]*b09)*d;o[1]=(a[2]*b10-a[1]*b11-a[3]*b09)*d;o[2]=(a[13]*b05-a[14]*b04+a[15]*b03)*d;o[3]=(a[10]*b04-a[9]*b05-a[11]*b03)*d;
+    o[4]=(a[6]*b08-a[4]*b11-a[7]*b07)*d;o[5]=(a[0]*b11-a[2]*b08+a[3]*b07)*d;o[6]=(a[14]*b02-a[12]*b05-a[15]*b01)*d;o[7]=(a[8]*b05-a[10]*b02+a[11]*b01)*d;
+    o[8]=(a[4]*b10-a[5]*b08+a[7]*b06)*d;o[9]=(a[1]*b08-a[0]*b10-a[3]*b06)*d;o[10]=(a[12]*b04-a[13]*b02+a[15]*b00)*d;o[11]=(a[9]*b02-a[8]*b04-a[11]*b00)*d;
+    o[12]=(a[5]*b07-a[4]*b09-a[6]*b06)*d;o[13]=(a[0]*b09-a[1]*b07+a[2]*b06)*d;o[14]=(a[13]*b01-a[12]*b03-a[14]*b00)*d;o[15]=(a[8]*b03-a[9]*b01+a[10]*b00)*d;return o},
+  xf(m,v){const x=v[0],y=v[1],z=v[2],w=v[3]??1;return[m[0]*x+m[4]*y+m[8]*z+m[12]*w,m[1]*x+m[5]*y+m[9]*z+m[13]*w,m[2]*x+m[6]*y+m[10]*z+m[14]*w,m[3]*x+m[7]*y+m[11]*z+m[15]*w]}
+};
+const sub3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm3=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+function unitCube(){const P=[],N=[];const f=(n,u,v)=>{const c=[n[0]*.5,n[1]*.5,n[2]*.5];const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+    q.forEach(([a,b])=>{P.push(c[0]+u[0]*a*.5+v[0]*b*.5,c[1]+u[1]*a*.5+v[1]*b*.5,c[2]+u[2]*a*.5+v[2]*b*.5);N.push(...n)})};
+  f([1,0,0],[0,0,-1],[0,1,0]);f([-1,0,0],[0,0,1],[0,1,0]);f([0,1,0],[1,0,0],[0,0,-1]);f([0,-1,0],[1,0,0],[0,0,1]);f([0,0,1],[1,0,0],[0,1,0]);f([0,0,-1],[-1,0,0],[0,1,0]);
+  return{p:new Float32Array(P),n:new Float32Array(N)}}
+const CUBE_EDGES=(()=>{const v=[];const c=[-.5,.5];for(const a of c)for(const b of c){v.push(-.5,a,b,.5,a,b, a,-.5,b,a,.5,b, a,b,-.5,a,b,.5)}return new Float32Array(v)})();
+function parseSTL(buf){const dv=new DataView(buf);const n=buf.byteLength>=84?dv.getUint32(80,true):0;
+  if(buf.byteLength===84+n*50&&n>0){const P=new Float32Array(n*9),N=new Float32Array(n*9);for(let i=0;i<n;i++){const o=84+i*50;const nx=dv.getFloat32(o,true),ny=dv.getFloat32(o+4,true),nz=dv.getFloat32(o+8,true);
+      for(let k=0;k<3;k++){for(let j=0;j<3;j++)P[i*9+k*3+j]=dv.getFloat32(o+12+k*12+j*4,true);N[i*9+k*3]=nx;N[i*9+k*3+1]=ny;N[i*9+k*3+2]=nz}}return fixNormals(P,N)}
+  const t=new TextDecoder().decode(buf),v=[...t.matchAll(/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g)].flatMap(m=>[+m[1],+m[2],+m[3]]);return fixNormals(new Float32Array(v),null)}
+function parseOBJ(text){const V=[],P=[];text.split(/\r?\n/).forEach(l=>{const s=l.trim().split(/\s+/);if(s[0]==='v')V.push([+s[1],+s[2],+s[3]]);else if(s[0]==='f'){const ix=s.slice(1).map(x=>{const i=parseInt(x);return i<0?V.length+i:i-1});for(let k=1;k<ix.length-1;k++)[ix[0],ix[k],ix[k+1]].forEach(i=>P.push(...(V[i]||[0,0,0])))}});return fixNormals(new Float32Array(P),null)}
+function fixNormals(P,N){if(!N||N.every(x=>x===0)){N=new Float32Array(P.length);for(let i=0;i<P.length;i+=9){const a=[P[i],P[i+1],P[i+2]],b=[P[i+3],P[i+4],P[i+5]],c=[P[i+6],P[i+7],P[i+8]],n=norm3(cross3(sub3(b,a),sub3(c,a)));for(let k=0;k<3;k++)N.set(n,i+k*3)}}
+  const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<P.length;i+=3)for(let j=0;j<3;j++){mn[j]=Math.min(mn[j],P[i+j]);mx[j]=Math.max(mx[j],P[i+j])}return{p:P,n:N,min:mn,max:mx,tris:P.length/9}}
+// IndexedDB für 3D-Dateien
+const CB_DB={db:null,async open(){if(this.db)return this.db;return this.db=await new Promise((res,rej)=>{const r=indexedDB.open('avtb-cases',1);r.onupgradeneeded=()=>r.result.createObjectStore('models');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('models','readwrite');t.objectStore('models').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  async get(k){const db=await this.open();return new Promise(res=>{const r=db.transaction('models').objectStore('models').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)})},
+  async del(k){const db=await this.open();return new Promise(res=>{const t=db.transaction('models','readwrite');t.objectStore('models').delete(k);t.oncomplete=res})},
+  async keys(){const db=await this.open();return new Promise(res=>{const r=db.transaction('models').objectStore('models').getAllKeys();r.onsuccess=()=>res(r.result);r.onerror=()=>res([])})}};
+// ---- Geräte-Bibliothek (Richtmaße B×H×T in mm, kg) ----
+const HE=44.45;
+const CASE_LIB=[
+  // [id, Kategorie, Name, B, H, T, kg, Rack-HE (0 = kein Rackgerät), Farbe, Hersteller-Domain]
+  ['r1','19″ Rack (generisch)','Rackgerät 1 HE',0,0,250,3,1,'#3b4252',''],['r2','19″ Rack (generisch)','Rackgerät 2 HE',0,0,300,6,2,'#3b4252',''],['r3','19″ Rack (generisch)','Rackgerät 3 HE',0,0,350,9,3,'#3b4252',''],
+  ['r4','19″ Rack (generisch)','Rackgerät 4 HE',0,0,400,12,4,'#3b4252',''],['rs1','19″ Rack (generisch)','Rackboden 1 HE (Tiefe 350)',0,0,350,1.5,1,'#6b7280',''],['rs2','19″ Rack (generisch)','Rackboden 2 HE (Tiefe 450)',0,0,450,2.5,2,'#6b7280',''],
+  ['rd2','19″ Rack (generisch)','Schublade 2 HE',0,0,400,6,2,'#4b5563',''],['rd3','19″ Rack (generisch)','Schublade 3 HE',0,0,400,8,3,'#4b5563',''],['rb1','19″ Rack (generisch)','Blindblende 1 HE',0,0,10,0.4,1,'#111827',''],
+  ['rp1','19″ Rack (generisch)','Steckdosenleiste 1 HE',0,0,60,1.2,1,'#1f2937',''],['rk1','19″ Rack (generisch)','Patchpanel 1 HE',0,0,100,1,1,'#1f2937',''],['rf1','19″ Rack (generisch)','Lüfterleiste 1 HE',0,0,150,2,1,'#1f2937',''],
+  ['rsw','Netzwerk','Switch 24-Port 1 HE',0,0,250,3.5,1,'#1e3a5f',''],['rsw2','Netzwerk','PoE-Switch 24-Port 1 HE',0,0,330,5,1,'#1e3a5f',''],
+  ['rx32','Audio','Behringer X32 Rack (3 HE)',0,0,210,7,3,'#1f2937','behringer.com'],['rs16','Audio','Stagebox 16×8 (3 HE)',0,0,270,6,3,'#1f2937',''],
+  ['hfr','Audio','Funkempfänger ½ 19″ 1 HE',212,44,200,1.2,0,'#374151',''],['hfr2','Audio','Funkempfänger 1 HE (zweikanalig)',0,0,280,3,1,'#374151',''],
+  ['sm58','Audio','Mikrofon (Handmikro, SM58-Größe)',51,51,162,0.3,0,'#9ca3af','shure.com'],['hand','Audio','Funk-Handsender',52,52,250,0.4,0,'#9ca3af',''],['bp','Audio','Taschensender / IEM-Empfänger',64,85,24,0.15,0,'#9ca3af',''],
+  ['x32c','Audio','Behringer X32 Compact',559,202,497,15,0,'#1f2937','behringer.com'],['x32','Audio','Behringer X32',898,204,529,20,0,'#1f2937','behringer.com'],
+  ['sq5','Audio','Allen & Heath SQ-5',440,177,500,11,0,'#1f2937','allen-heath.com'],['sq6','Audio','Allen & Heath SQ-6',645,177,500,15,0,'#1f2937','allen-heath.com'],['tf1','Audio','Yamaha TF1',510,225,599,13,0,'#1f2937','yamaha.com'],
+  ['atemmp','Video','Blackmagic ATEM Mini Pro',238,31,96,1,0,'#111827','blackmagicdesign.com'],['atemme','Video','Blackmagic ATEM Mini Extreme ISO',413,47,143,2.2,0,'#111827','blackmagicdesign.com'],
+  ['vh1','Video','Kreuzschiene / Videohub 1 HE',0,0,150,2,1,'#111827','blackmagicdesign.com'],['vh2','Video','Kreuzschiene / Videohub 2 HE',0,0,180,4,2,'#111827','blackmagicdesign.com'],
+  ['conv','Video','Konverter (Mini/Micro)',106,25,90,0.3,0,'#111827',''],['ninja','Video','Atomos Ninja V',151,95,45,0.36,0,'#1f2937','atomos.com'],['mon7','Video','Feldmonitor 7″',190,120,30,0.5,0,'#1f2937',''],
+  ['mon24','Video','Monitor 24″ (ohne Fuß)',540,320,45,3.5,0,'#111827',''],['mon17','Video','Rack-Monitor 17″ (7 HE)',0,0,80,6,7,'#111827',''],
+  ['fx3','Kamera','Sony FX3 (Body)',130,78,85,0.72,0,'#111827','sony.com'],['fx6','Kamera','Sony FX6 (Body)',153,116,114,0.89,0,'#111827','sony.com'],['c70','Kamera','Canon EOS C70 (Body)',160,130,116,1.2,0,'#111827','canon.de'],
+  ['ptz','Kamera','PTZ-Kamera (mittel)',180,200,170,2,0,'#e5e7eb',''],['vmnt','Kamera','V-Mount-Akku 98 Wh',98,44,71,0.6,0,'#374151',''],['obj','Kamera','Objektiv (Zoom, mittel)',85,85,140,0.9,0,'#111827',''],
+  ['mbp16','Computer','MacBook Pro 16″',356,17,248,2.1,0,'#9ca3af','apple.com'],['mbp14','Computer','MacBook Pro 14″',313,16,221,1.6,0,'#9ca3af','apple.com'],
+  ['mini','Computer','Mac mini (M4)',127,50,127,0.7,0,'#d1d5db','apple.com'],['studio','Computer','Mac Studio',197,95,197,2.7,0,'#d1d5db','apple.com'],['lap','Computer','Laptop 15″ (generisch)',360,22,245,2,0,'#6b7280',''],
+  ['sd15','Computer','Elgato Stream Deck MK.2',118,84,84,0.3,0,'#111827','elgato.com'],['sdxl','Computer','Elgato Stream Deck XL',182,111,84,0.5,0,'#111827','elgato.com'],
+  ['mh','Licht','Moving Head (klein)',300,450,250,9,0,'#111827',''],['par','Licht','LED-PAR',220,260,180,2.5,0,'#111827',''],['pan','Licht','LED-Panel 1×1',300,300,60,2,0,'#374151',''],['lp','Licht','Lichtpult (kompakt)',500,90,350,5,0,'#111827',''],
+  ['ktr','Kabel & Zubehör','Kabeltrommel (Ø 300)',300,200,300,4,0,'#b91c1c',''],['kb','Kabel & Zubehör','Kabelbündel (10 m XLR)',220,80,220,1.2,0,'#1f2937',''],['box','Kabel & Zubehör','Box (frei)',300,200,300,2,0,'#7090ff',''],
+];
+const CASE_TYPES=[['rack','19″-Rackcase'],['shock','19″-Rackcase mit Shock-Mount'],['box','Transportcase (Universal)'],['mixer','Pultcase (Mischpult)'],['trunk','Truhe / Kabelcase mit Fächern']];
+const CASE_PRESETS={rack:{he:8,depth:450},shock:{he:8,depth:450},box:{iw:600,ih:400,id:400},mixer:{iw:600,ih:250,id:520},trunk:{iw:1000,ih:500,id:500}};
+function cbLibItem(row){const [id,cat,name,w,h,d,kg,he,color,mfr]=row;return he?{id,cat,name,w:482.6,h:he*HE,d,kg,he,color,mfr}:{id,cat,name,w,h,d,kg,he:0,color,mfr}}
+app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-, Pult- und Kabelcases in 3D bestücken, Geräte-Bibliothek mit eigenen 3D-Dateien (STL/OBJ), Maße, Gewicht und Stückliste.',cat:'plan',hue:28,icon:'case',
+  src:['Flightcase-Bau (Richtwerte)','https://de.wikipedia.org/wiki/Flightcase'],
+  render(root){
+    const uid=()=>Math.random().toString(36).slice(2,9);
+    const def={name:'Neues Case',type:'rack',he:8,depth:450,iw:600,ih:400,id:400,wall:9.5,foam:20,lidF:120,lidR:120,fach:3,wheels:false,labels:true,comps:[],sel:null,cat:'Alle',q:''};
+    const st=Object.assign(def,store.get('case',{}));
+    const custom=()=>store.get('caseLib',[]);
+    const lib=()=>[...CASE_LIB.map(cbLibItem),...custom()];
+    let models={},modelKeys=new Set();
+    root.innerHTML=`<style>
+      .cb-wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+      @media(max-width:1050px){.cb-wrap{grid-template-columns:1fr}}
+      .cb-view{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--border);background:radial-gradient(ellipse at 50% 30%,#1a2030,#07090e);aspect-ratio:16/10;touch-action:none}
+      .cb-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+      .cb-tools{position:absolute;left:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+      .cb-tools .btn{background:rgba(15,18,26,.75);backdrop-filter:blur(8px)}
+      .cb-hint{position:absolute;right:12px;bottom:10px;font-size:11.5px;color:rgba(255,255,255,.55);z-index:2;text-align:right}
+      .cb-list .t td{padding:6px 6px}.cb-list .cell{height:30px;padding:0 7px;border-radius:7px;font-size:12.5px}
+      .cb-lib{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
+      .cb-li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--input);cursor:pointer;font-size:13px}
+      .cb-li:hover{border-color:var(--accent)}
+      .cb-li i{width:12px;height:12px;border-radius:3px}
+      .cb-li small{color:var(--muted);display:block;font-size:11.5px}
+      tr.sel td{background:rgba(112,144,255,.12)}
+    </style>
+    <div class="cb-wrap">
+      <div>
+        <div class="card mb"><h2>Case</h2><p class="sub">Bauform und Innenmaße</p>
+          <div class="field"><label>Bezeichnung</label><input type="text" id="cname" value="${esc(st.name)}"></div>
+          <div class="field"><label>Bauform</label><select id="ctype">${opts(CASE_TYPES,st.type)}</select></div>
+          <div class="grid g2 f-rack"><div class="field"><label>Höheneinheiten (HE)</label><input type="number" id="he" min="1" max="45" value="${st.he}"></div><div class="field"><label>Einbautiefe (mm)</label><input type="number" id="depth" min="100" step="10" value="${st.depth}"></div>
+            <div class="field"><label>Deckel vorne (mm)</label><input type="number" id="lidF" min="0" step="10" value="${st.lidF}"></div><div class="field"><label>Deckel hinten (mm)</label><input type="number" id="lidR" min="0" step="10" value="${st.lidR}"></div></div>
+          <div class="grid g3 f-box"><div class="field"><label>Innen B</label><input type="number" id="iw" min="50" step="10" value="${st.iw}"></div><div class="field"><label>Innen H</label><input type="number" id="ih" min="30" step="10" value="${st.ih}"></div><div class="field"><label>Innen T</label><input type="number" id="id" min="50" step="10" value="${st.id}"></div></div>
+          <div class="grid g2"><div class="field"><label>Wandstärke (mm)</label><select id="wall">${opts([[7,'7 mm'],[9.5,'9,5 mm'],[12,'12 mm']],st.wall)}</select></div><div class="field f-box"><label>Schaumstoff (mm)</label><input type="number" id="foam" min="0" max="100" step="5" value="${st.foam}"></div>
+            <div class="field f-trunk"><label>Fächer</label><input type="number" id="fach" min="1" max="8" value="${st.fach}"></div></div>
+          <label class="check"><input type="checkbox" id="wheels" ${st.wheels?'checked':''}> Rollen (4 Stück, 100 mm)</label>
+          <label class="check"><input type="checkbox" id="labels" ${st.labels?'checked':''}> Beschriftung in 3D anzeigen</label></div>
+        <div class="card mb"><h2>Geräte-Bibliothek</h2><p class="sub">Klick fügt ins Case ein · Richtmaße, bitte mit Datenblatt prüfen</p>
+          <div class="field"><input type="text" id="libq" placeholder="Gerät suchen …" value="${esc(st.q)}"></div>
+          <div class="field" id="libcats"></div>
+          <div class="cb-lib" id="lib"></div>
+          <div class="divider"></div>
+          <div class="lbl mb">Eigenes Gerät</div>
+          <div class="grid g2"><div class="field"><label>Name</label><input type="text" id="nName"></div><div class="field"><label>Kategorie</label><input type="text" id="nCat" placeholder="Eigene"></div></div>
+          <div class="grid g4"><div class="field"><label>B</label><input type="number" id="nW" min="1"></div><div class="field"><label>H</label><input type="number" id="nH" min="1"></div><div class="field"><label>T</label><input type="number" id="nD" min="1"></div><div class="field"><label>kg</label><input type="number" id="nKg" min="0" step="0.1"></div></div>
+          <div class="grid g2"><div class="field"><label>Rack-HE (0 = frei)</label><input type="number" id="nHe" min="0" max="20" value="0"></div><div class="field"><label>Farbe</label><input type="color" id="nCol" value="#7090ff"></div></div>
+          <div class="btns"><button class="btn primary" id="nSave">${ICON.plus} Speichern</button><label class="btn" style="cursor:pointer">${ICON.plus} Aus 3D-Datei<input type="file" id="nFile" accept=".stl,.obj" hidden></label></div>
+          <p class="hint mt">„Aus 3D-Datei“ übernimmt die Maße automatisch aus STL/OBJ (Einheit mm).</p></div>
+      </div>
+      <div>
+        <div class="cb-view" id="view"><canvas id="gl"></canvas><canvas id="ov"></canvas>
+          <div class="cb-tools"><button class="btn sm" data-cam="iso">3D</button><button class="btn sm" data-cam="front">Vorne</button><button class="btn sm" data-cam="top">Oben</button><button class="btn sm" data-cam="side">Seite</button><button class="btn sm" id="png">${ICON.dl} PNG</button></div>
+          <div class="cb-hint">Ziehen: drehen · Rechtsklick/Shift: verschieben · Scrollen: Zoom<br>Gerät anklicken &amp; ziehen · R: drehen · Entf: löschen</div></div>
+        <div class="grid g4 mt mb" id="stats"></div>
+        <div class="card mb cb-list"><div class="card-title"><h2>Bestückung</h2><div class="btns"><button class="btn sm" id="auto">Automatisch anordnen</button><button class="btn sm" id="save">${ICON.dl} Projekt</button><label class="btn sm" style="cursor:pointer">${ICON.plus} Laden<input type="file" id="load" accept=".json" hidden></label><button class="btn sm" id="csv">${ICON.dl} Stückliste</button><button class="btn sm" id="rep">${ICON.print} Datenblatt</button><button class="btn sm danger" id="clr">${ICON.trash}</button></div></div>
+          <div style="overflow-x:auto"><table class="t" id="comps" style="min-width:760px"></table></div><div id="issues" class="mt"></div></div>
+        <div class="card"><h2>3D-Dateien der Geräte</h2><p class="sub">Hinterlegte Modelle ersetzen die Quader in der 3D-Ansicht. Viele Hersteller bieten STEP/CAD-Daten im Download-Bereich – vor dem Import als STL/OBJ exportieren.</p><div style="overflow-x:auto"><table class="t" id="files" style="min-width:640px"></table></div></div>
+      </div></div>`;
+    // ---------- Geometrie ----------
+    const isRack=()=>st.type==='rack'||st.type==='shock';
+    const inner=()=>{if(isRack()){const sh=st.type==='shock'?25:0;return{W:482.6+2*12+2*sh,H:st.he*HE+2*sh,D:st.depth+2*sh,sh}}return{W:st.iw,H:st.ih,D:st.id,sh:0}};
+    const outer=()=>{const I=inner(),t=st.wall+3;if(isRack())return{W:I.W+2*t,H:I.H+2*t,D:I.D+st.lidF+st.lidR+2*t};return{W:I.W+2*t,H:I.H+2*t,D:I.D+2*t}};
+    const fo=()=>isRack()?0:st.foam;
+    const sz=c=>c.rot?{w:c.d,d:c.w}:{w:c.w,d:c.d};
+    const bbox=c=>{const s=sz(c);return{x0:c.x,x1:c.x+s.w,y0:c.y,y1:c.y+(c.shelf?3:c.h),z0:c.z,z1:c.z+s.d}};
+    const overlapXZ=(a,b)=>a.x0<b.x1-0.5&&a.x1>b.x0+0.5&&a.z0<b.z1-0.5&&a.z1>b.z0+0.5;
+    const place=c=>{const I=inner(),f=fo();
+      if(c.he&&isRack()){c.rot=0;c.x=(I.W-482.6)/2;c.z=I.sh;c.y=I.H-I.sh-(c.slot-1+c.he)*HE;return}
+      const s=sz(c);c.x=clamp(c.x,f,Math.max(f,I.W-f-s.w));c.z=clamp(c.z,f,Math.max(f,I.D-f-s.d));
+      // Schwerkraft: fällt auf die höchste Fläche unterhalb der aktuellen Höhe
+      const me=bbox(c);let y=isRack()?I.sh:f;st.comps.forEach(o=>{if(o===c)return;const b=fullBox(o);if(!overlapXZ(me,b))return;const top=o.shelf?b.y0+3:b.y1;if(top<=c.y+1)y=Math.max(y,top)});c.y=y};
+    const relayout=()=>{const used=new Set();st.comps.filter(c=>c.he&&isRack()).forEach(c=>{if(!c.slot||c.slot<1)c.slot=1;let s=c.slot;while([...Array(c.he).keys()].some(k=>used.has(s+k))&&s<=st.he)s++;c.slot=s;for(let k=0;k<c.he;k++)used.add(s+k)});
+      // freie Teile von unten nach oben setzen
+      st.comps.filter(c=>c.he&&isRack()).forEach(place);st.comps.filter(c=>!(c.he&&isRack())).sort((a,b)=>a.y-b.y).forEach(place)};
+    const liftUp=c=>{const me=bbox(c);let next=null;st.comps.forEach(o=>{if(o===c)return;const b=fullBox(o);if(!overlapXZ(me,b))return;const top=o.shelf?b.y0+3:b.y1;if(top>c.y+1&&(next===null||top<next))next=top});if(next===null)return toast('Keine höhere Ebene über dieser Position');c.y=next;place(c)};
+    // ---------- WebGL ----------
+    const cv=$('#gl',root),ov=$('#ov',root),gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true,alpha:true});
+    if(!gl){$('#view',root).innerHTML='<div class="empty">WebGL wird von diesem Browser nicht unterstützt.</div>';return}
+    const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+    const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,`attribute vec3 p;attribute vec3 n;uniform mat4 M,VP;varying vec3 vn;void main(){vn=mat3(M)*n;gl_Position=VP*M*vec4(p,1.);}`));
+    gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec3 vn;uniform vec3 C;uniform float A,L;void main(){vec3 nn=normalize(vn);float d=max(dot(nn,normalize(vec3(.45,.85,.55))),0.)*.65+max(dot(nn,normalize(vec3(-.6,.35,-.4))),0.)*.3+.45;gl_FragColor=vec4(mix(C*d,C,L),A);}`));
+    gl.linkProgram(prog);gl.useProgram(prog);
+    const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),M:gl.getUniformLocation(prog,'M'),VP:gl.getUniformLocation(prog,'VP'),C:gl.getUniformLocation(prog,'C'),A:gl.getUniformLocation(prog,'A'),L:gl.getUniformLocation(prog,'L')};
+    const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return b};
+    const cube=unitCube(),cubeP=buf(cube.p),cubeN=buf(cube.n),edgeP=buf(CUBE_EDGES),edgeN=buf(new Float32Array(CUBE_EDGES.length));
+    const hex2=h=>{const n=parseInt(h.replace('#',''),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
+    let VP=M4.id();
+    const drawMesh=(P,N,count,M,col,a=1,lin=0,mode=gl.TRIANGLES)=>{gl.bindBuffer(gl.ARRAY_BUFFER,P);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(loc.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER,N);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(loc.n);
+      gl.uniformMatrix4fv(loc.M,false,M);gl.uniform3fv(loc.C,col);gl.uniform1f(loc.A,a);gl.uniform1f(loc.L,lin);gl.drawArrays(mode,0,count)};
+    const boxM=(x,y,z,w,h,d,rot=0)=>M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.mul(M4.ry(rot),M4.sc(rot?d:w,h,rot?w:d)));
+    const box=(x,y,z,w,h,d,col,a=1,edges=true,ecol=[0.05,0.06,0.08])=>{const M=M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.sc(w,h,d));drawMesh(cubeP,cubeN,36,M,col,a);if(edges)drawMesh(edgeP,edgeN,24,M,ecol,a<1?Math.min(1,a*1.6+0.15):1,1,gl.LINES)};
+    // Kamera
+    const cam={yaw:-0.65,pitch:0.42,dist:1600,tx:0,ty:0,tz:0};
+    const fitCam=()=>{const O=outer();cam.dist=Math.hypot(O.W,O.H,O.D)*1.35;cam.tx=0;cam.ty=0;cam.tz=0};
+    const eye=()=>{const I=inner(),c=[I.W/2+cam.tx,I.H/2+cam.ty,I.D/2+cam.tz];return{c,e:[c[0]+cam.dist*Math.cos(cam.pitch)*Math.sin(cam.yaw),c[1]+cam.dist*Math.sin(cam.pitch),c[2]-cam.dist*Math.cos(cam.pitch)*Math.cos(cam.yaw)]}};
+    const resize=()=>{const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);[cv,ov].forEach(c=>{c.width=Math.max(1,r.width*dp);c.height=Math.max(1,r.height*dp)})};
+    let dirty=true,raf;
+    function render(){raf=requestAnimationFrame(render);if(!dirty)return;dirty=false;
+      gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+      const {c,e}=eye(),P=M4.persp(0.75,cv.width/cv.height,10,cam.dist*8);VP=M4.mul(P,M4.look(e,c,[0,1,0]));gl.uniformMatrix4fv(loc.VP,false,VP);
+      const I=inner(),O=outer(),t=st.wall+3,ox=-t,oy=-t;const oz=isRack()?-(t+st.lidF):-t;
+      // Boden-Raster
+      const gy=oy-(st.wheels?100:0);for(let i=-6;i<=6;i++){box(I.W/2+i*200-1,gy-1,I.D/2-1200,2,1,2400,[0.2,0.23,0.3],1,false);box(I.W/2-1200,gy-1,I.D/2+i*200-1,2400,1,2,[0.2,0.23,0.3],1,false)}
+      // Komponenten (deckend)
+      st.comps.forEach(cmp=>{const sel=cmp.id===st.sel,col=hex2(cmp.color||'#7090ff').map(v=>Math.max(v,0.2)).map(v=>sel?Math.min(1,v*1.35+0.08):v),ecol=sel?[0.44,0.56,1]:[0.03,0.04,0.06];
+        if(cmp.he&&isRack()){box(cmp.x,cmp.y+0.4,cmp.z,482.6,cmp.he*HE-0.8,3,col,1,true,ecol);if(!cmp.shelf){const bw=440;box(cmp.x+(482.6-bw)/2,cmp.y+0.4,cmp.z+3,bw,cmp.he*HE-0.8,Math.max(1,cmp.d-3),col.map(v=>v*0.85),1,true,ecol)}
+          else box(cmp.x+(482.6-440)/2,cmp.y,cmp.z+3,440,3,cmp.d-3,col,1,true,ecol);
+          // Rackschrauben
+          [[8,cmp.he*HE/2],[474.6,cmp.he*HE/2]].forEach(([sx,sy])=>box(cmp.x+sx-3,cmp.y+sy-3,cmp.z-1.5,6,6,2,[0.75,0.77,0.8],1,false));return}
+        const m=models[cmp.libId];
+        if(m){const s=sz(cmp),M=M4.mul(M4.tr(cmp.x+s.w/2,cmp.y+cmp.h/2,cmp.z+s.d/2),M4.mul(M4.ry(cmp.rot?Math.PI/2:0),M4.mul(M4.sc(cmp.w/(m.max[0]-m.min[0]||1),cmp.h/(m.max[1]-m.min[1]||1),cmp.d/(m.max[2]-m.min[2]||1)),M4.tr(-(m.min[0]+m.max[0])/2,-(m.min[1]+m.max[1])/2,-(m.min[2]+m.max[2])/2))));
+          drawMesh(m.bp,m.bn,m.count,M,col,1);if(sel){const s2=sz(cmp);box(cmp.x,cmp.y,cmp.z,s2.w,cmp.h,s2.d,col,0.12,true,ecol)}}
+        else{const s=sz(cmp);box(cmp.x,cmp.y,cmp.z,s.w,cmp.h,s.d,col,1,true,ecol)}});
+      // Rackschienen
+      if(isRack()){const rc=[0.7,0.72,0.75];[[I.sh+0.0],[I.sh+st.depth-2]].forEach(([z])=>{box((I.W-482.6)/2+0,I.sh,z-2,16,st.he*HE,2,rc,1,false);box((I.W-482.6)/2+466.6,I.sh,z-2,16,st.he*HE,2,rc,1,false)});
+        if(st.type==='shock'){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);box(I.sh-8,I.sh-8,I.sh-8,I.W-2*I.sh+16,I.H-2*I.sh+16,I.D-2*I.sh+16,[0.4,0.45,0.55],0.12);gl.depthMask(true);gl.disable(gl.BLEND)}}
+      // Fächer (Truhe)
+      if(st.type==='trunk'&&st.fach>1)for(let i=1;i<st.fach;i++)box(I.W*i/st.fach-4,0,0,8,I.H*0.9,I.D,[0.55,0.45,0.32],1);
+      // Gehäuse (transparent)
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+      const wood=[0.3,0.31,0.35],al=[0.8,0.82,0.85],a=0.32,se=[0.55,0.58,0.65];
+      box(ox,oy,oz,O.W,t,O.D,wood,0.9,true,se);box(ox,oy,oz,t,O.H,O.D,wood,a,true,se);box(ox+O.W-t,oy,oz,t,O.H,O.D,wood,a,true,se);box(ox,oy+O.H-t,oz,O.W,t,O.D,wood,0.1,true,se);box(ox,oy,oz+O.D-t,O.W,O.H,t,wood,isRack()?0.14:a,true,se);
+      if(!isRack())box(ox,oy,oz,O.W,O.H,t,wood,0.08,true,se);
+      if(st.foam&&!isRack()){const f=st.foam;box(0,0,0,I.W,f,I.D,[0.22,0.22,0.25],0.6,false);box(0,0,0,f,I.H,I.D,[0.15,0.15,0.17],0.2,false);box(I.W-f,0,0,f,I.H,I.D,[0.15,0.15,0.17],0.2,false);box(0,0,I.D-f,I.W,I.H,f,[0.15,0.15,0.17],0.2,false)}
+      if(isRack()){box(ox,oy,oz,O.W,O.H,st.lidF+t,wood,0.07);box(ox,oy,oz+O.D-st.lidR-t,O.W,O.H,st.lidR+t,wood,0.07)}
+      gl.depthMask(true);gl.disable(gl.BLEND);
+      // Alu-Kanten, Ecken, Griffe, Rollen
+      const ew=12;[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>{const x=ox+i*(O.W-ew),y=oy+j*(O.H-ew);box(x,y,oz,ew,ew,O.D,al,1,false);box(ox+i*(O.W-ew),oy,oz+j*(O.D-ew),ew,O.H,ew,al,1,false);box(ox,oy+i*(O.H-ew),oz+j*(O.D-ew),O.W,ew,ew,al,1,false);
+        [0,1].forEach(k=>box(ox+i*(O.W-22)-2,oy+j*(O.H-22)-2,oz+k*(O.D-22)-2,26,26,26,[0.85,0.87,0.9],1,false))});
+      [0,1].forEach(i=>box(ox+i*(O.W+2)-(i?0:30)+(i?0:2),oy+O.H*0.6,oz+O.D/2-70,28,24,140,[0.12,0.12,0.13],1,false));
+      if(st.wheels)[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>box(ox+30+i*(O.W-110),gy,oz+30+j*(O.D-110),50,100,50,[0.12,0.12,0.13],1,false));
+      drawLabels(I)}
+    const proj=v=>{const p=M4.xf(VP,[v[0],v[1],v[2],1]);return p[3]>0?[(p[0]/p[3]*0.5+0.5)*ov.width,(1-(p[1]/p[3]*0.5+0.5))*ov.height]:null};
+    function drawLabels(){const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);if(!st.labels)return;const dp=Math.min(2,devicePixelRatio||1);x.font=`600 ${11*dp}px Inter,Arial`;x.textAlign='center';
+      st.comps.forEach(c=>{const s=sz(c),p=proj([c.x+s.w/2,c.y+(c.he&&isRack()?c.he*HE/2:c.h+12),c.z+(c.he&&isRack()?-4:s.d/2)]);if(!p)return;const t=c.name.length>28?c.name.slice(0,26)+'…':c.name,w=x.measureText(t).width+10*dp;
+        x.fillStyle=c.id===st.sel?'rgba(112,144,255,.92)':'rgba(10,12,18,.72)';x.fillRect(p[0]-w/2,p[1]-9*dp,w,18*dp);x.fillStyle='#fff';x.fillText(t,p[0],p[1]+4*dp)})}
+    // ---------- Interaktion ----------
+    const ray=(mx,my)=>{const r=cv.getBoundingClientRect(),nx=(mx-r.left)/r.width*2-1,ny=1-(my-r.top)/r.height*2,iv=M4.inv(VP);
+      const a=M4.xf(iv,[nx,ny,-1,1]),b=M4.xf(iv,[nx,ny,1,1]);const o=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],e=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];return{o,d:norm3(sub3(e,o))}};
+    const hitBox=(R,b)=>{let t0=-1e9,t1=1e9;const mn=[b.x0,b.y0,b.z0],mx=[b.x1,b.y1,b.z1];for(let i=0;i<3;i++){if(Math.abs(R.d[i])<1e-9){if(R.o[i]<mn[i]||R.o[i]>mx[i])return null;continue}
+      let a=(mn[i]-R.o[i])/R.d[i],c=(mx[i]-R.o[i])/R.d[i];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return null}return t0>0?t0:null};
+    const pickBox=c=>{const b=bbox(c);if(c.he&&isRack())return{x0:c.x,x1:c.x+482.6,y0:c.y,y1:c.y+c.he*HE,z0:c.z,z1:c.z+c.d};return{...b,y1:c.y+c.h}};
+    const fullBox=c=>{const b=pickBox(c);if(c.shelf&&c.he&&isRack())return{...b,y0:c.y,y1:c.y+3,z0:c.z+3};return b};
+    let drag=null;
+    cv.addEventListener('contextmenu',e=>e.preventDefault());
+    cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const R=ray(e.clientX,e.clientY);let best=null,bt=1e12;st.comps.forEach(c=>{const t=hitBox(R,pickBox(c));if(t!==null&&t<bt){bt=t;best=c}});
+      if(best&&e.button===0&&!e.shiftKey){st.sel=best.id;renderList();
+        if(best.he&&isRack())drag={mode:'rack',c:best,y0:e.clientY,slot0:best.slot};else{const py=best.y;const t=(py-R.o[1])/R.d[1];const hit=[R.o[0]+R.d[0]*t,py,R.o[2]+R.d[2]*t];drag={mode:'move',c:best,py,off:[best.x-hit[0],best.z-hit[2]]}}}
+      else drag={mode:e.button===2||e.shiftKey?'pan':'orbit',x:e.clientX,y:e.clientY};dirty=true});
+    cv.addEventListener('pointermove',e=>{if(!drag)return;
+      if(drag.mode==='orbit'){cam.yaw+=(e.clientX-drag.x)*0.008;cam.pitch=clamp(cam.pitch+(e.clientY-drag.y)*0.006,-1.45,1.45);drag.x=e.clientX;drag.y=e.clientY}
+      else if(drag.mode==='pan'){const k=cam.dist/700;cam.tx-=Math.cos(cam.yaw)*(e.clientX-drag.x)*k;cam.tz-=Math.sin(cam.yaw)*(e.clientX-drag.x)*k;cam.ty+=(e.clientY-drag.y)*k;drag.x=e.clientX;drag.y=e.clientY}
+      else if(drag.mode==='move'){const R=ray(e.clientX,e.clientY);if(Math.abs(R.d[1])>1e-6){const t=(drag.py-R.o[1])/R.d[1];const c=drag.c;c.y=drag.py;c.x=Math.round((R.o[0]+R.d[0]*t+drag.off[0])/5)*5;c.z=Math.round((R.o[2]+R.d[2]*t+drag.off[1])/5)*5;place(c);renderList(true)}}
+      else if(drag.mode==='rack'){const r=cv.getBoundingClientRect(),dy=(e.clientY-drag.y0)/r.height*cam.dist*0.9;const ns=clamp(Math.round(drag.slot0+dy/HE),1,Math.max(1,st.he-drag.c.he+1));if(ns!==drag.c.slot){const c=drag.c;const blocked=st.comps.some(o=>o!==c&&o.he&&o.slot<ns+c.he&&o.slot+o.he>ns);if(!blocked){c.slot=ns;relayout();renderList(true)}}}
+      dirty=true});
+    cv.addEventListener('pointerup',()=>{if(drag&&(drag.mode==='move'||drag.mode==='rack')){relayout();save();calc()}drag=null;dirty=true});
+    cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist=clamp(cam.dist*Math.exp(e.deltaY*0.001),150,20000);dirty=true},{passive:false});
+    const keyH=e=>{if(e.target.matches('input,textarea,select'))return;const c=st.comps.find(x=>x.id===st.sel);if(!c)return;
+      if(e.key==='r'||e.key==='R'){if(!(c.he&&isRack())){c.rot=c.rot?0:1;place(c);relayout();save();renderList();calc()}}
+      if(e.key==='Delete'||e.key==='Backspace'){st.comps=st.comps.filter(x=>x!==c);st.sel=null;relayout();save();renderList();calc()}dirty=true};
+    document.addEventListener('keydown',keyH);
+    $$('[data-cam]',root).forEach(b=>b.onclick=()=>{const v=b.dataset.cam;cam.tx=cam.ty=cam.tz=0;if(v==='iso'){cam.yaw=-0.65;cam.pitch=0.42}if(v==='front'){cam.yaw=0;cam.pitch=0.02}if(v==='top'){cam.yaw=0;cam.pitch=1.45}if(v==='side'){cam.yaw=-Math.PI/2;cam.pitch=0.05}fitCam();dirty=true});
+    $('#png',root).onclick=()=>{dirty=true;render();cancelAnimationFrame(raf);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.fillStyle='#0b0e15';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);x.drawImage(ov,0,0);
+      c.toBlob(b=>download(b,`${slug(st.name)}_3d.png`));render()};
+    // ---------- Bibliothek ----------
+    const renderLib=()=>{const L=lib(),cats=['Alle',...new Set(L.map(e=>e.cat))];if(!cats.includes(st.cat))st.cat='Alle';$('#libcats',root).innerHTML=seg('cbcat',cats,st.cat);const q=st.q.toLowerCase().trim();
+      $('#lib',root).innerHTML=L.filter(e=>(st.cat==='Alle'||e.cat===st.cat)&&(!q||(e.name+' '+e.cat).toLowerCase().includes(q))).map(e=>`<div class="cb-li" data-lib="${esc(e.id)}"><i style="background:${e.color}"></i><span>${esc(e.name)}<small>${e.he?`${e.he} HE · T ${e.d} mm`:`${e.w}×${e.h}×${e.d} mm`} · ${nfa(e.kg,1)} kg${modelKeys.has(e.id)?' · <b style="color:var(--ok)">3D</b>':''}</small></span>${e.custom?`<button class="btn sm" data-dellib="${esc(e.id)}" style="padding:0 8px">${ICON.trash}</button>`:'<span></span>'}</div>`).join('')||'<div class="muted">Nichts gefunden.</div>'};
+    $('#lib',root).addEventListener('click',e=>{const d=e.target.closest('[data-dellib]');if(d){e.stopPropagation();if(confirm('Eigenes Gerät löschen?')){store.set('caseLib',custom().filter(x=>x.id!==d.dataset.dellib));CB_DB.del(d.dataset.dellib);renderLib();renderFiles()}return}
+      const it=e.target.closest('[data-lib]');if(!it)return;const L=lib().find(x=>x.id===it.dataset.lib);addComp(L)});
+    function addComp(L){const I=inner();
+      if(L.he&&!isRack()){toast('Rackgerät – als freies Gerät eingesetzt (für Rackeinbau Bauform „Rackcase“ wählen)')}
+      const c={id:uid(),libId:L.id,name:L.name,w:L.w,h:L.h,d:L.d,kg:L.kg,color:L.color,he:L.he&&isRack()?L.he:0,shelf:/Rackboden/.test(L.name),rot:0,x:I.W/2-L.w/2,z:I.D/2-L.d/2,y:I.H,slot:1};
+      if(c.he){const used=new Set();st.comps.filter(o=>o.he).forEach(o=>{for(let k=0;k<o.he;k++)used.add(o.slot+k)});let s=1;while(s<=st.he&&[...Array(c.he).keys()].some(k=>used.has(s+k)))s++;if(s+c.he-1>st.he)toast('Nicht genug freie Höheneinheiten');c.slot=s}
+      else{// freien Platz auf dem Boden suchen
+        const f=fo();if(isRack()){const sh=st.comps.filter(o=>o.shelf&&o.he).sort((a,b)=>b.slot-a.slot);c.x=(I.W-c.w)/2;c.z=I.sh+5;c.y=sh.length?sh[0].y+3:I.sh}
+        else{let ok=false;for(let z=f;z<=I.D-f-c.d&&!ok;z+=10)for(let x=f;x<=I.W-f-c.w&&!ok;x+=10){c.x=x;c.z=z;const me=bbox({...c,y:0});if(!st.comps.some(o=>overlapXZ(me,bbox(o))))ok=true}if(!ok){c.x=f;c.z=f}}}
+      st.comps.push(c);st.sel=c.id;relayout();save();renderList();calc();dirty=true}
+    $('#nSave',root).onclick=()=>{const n=$('#nName',root).value.trim(),he=parseInt($('#nHe',root).value)||0,w=parseFloat($('#nW',root).value),h=parseFloat($('#nH',root).value),d=parseFloat($('#nD',root).value);
+      if(!n||!d||(!he&&(!w||!h)))return toast('Name und Maße angeben');const e={id:'u'+uid(),cat:$('#nCat',root).value.trim()||'Eigene',name:n,w:he?482.6:w,h:he?he*HE:h,d,kg:parseFloat($('#nKg',root).value)||0,he,color:$('#nCol',root).value,mfr:'',custom:true};
+      store.set('caseLib',[...custom(),e]);['nName','nW','nH','nD','nKg'].forEach(k=>$('#'+k,root).value='');st.cat=e.cat;renderLib();renderFiles();toast(`${n} gespeichert`)};
+    const readModel=async f=>{const b=await f.arrayBuffer();return /\.obj$/i.test(f.name)?parseOBJ(new TextDecoder().decode(b)):parseSTL(b)};
+    const loadModel=async k=>{const rec=await CB_DB.get(k);if(!rec)return;const m=rec.name&&/\.obj$/i.test(rec.name)?parseOBJ(new TextDecoder().decode(rec.data)):parseSTL(rec.data);if(!m||!m.tris)return;
+      models[k]={...m,bp:buf(m.p),bn:buf(m.n),count:m.p.length/3}};
+    $('#nFile',root).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const m=await readModel(f);if(!m.tris)throw 0;
+      const w=Math.round(m.max[0]-m.min[0]),h=Math.round(m.max[1]-m.min[1]),d=Math.round(m.max[2]-m.min[2]);
+      const e2={id:'u'+uid(),cat:$('#nCat',root).value.trim()||'Eigene',name:$('#nName',root).value.trim()||f.name.replace(/\.[^.]+$/,''),w,h,d,kg:parseFloat($('#nKg',root).value)||0,he:0,color:$('#nCol',root).value,mfr:'',custom:true};
+      await CB_DB.put(e2.id,{name:f.name,data:await f.arrayBuffer()});store.set('caseLib',[...custom(),e2]);modelKeys.add(e2.id);await loadModel(e2.id);st.cat=e2.cat;renderLib();renderFiles();toast(`${e2.name}: ${w}×${h}×${d} mm, ${nf(m.tris)} Dreiecke`)}
+      catch(err){toast('3D-Datei nicht lesbar (STL binär/ASCII oder OBJ)')}};
+    // ---------- 3D-Dateien je Gerät ----------
+    const renderFiles=()=>{const L=lib();$('#files',root).innerHTML=`<tr><th>Gerät</th><th>3D-Modell</th><th>Quellen suchen</th><th></th></tr>`+L.map(e=>{const has=modelKeys.has(e.id),q=encodeURIComponent(e.name.replace(/\(.*?\)/g,'').trim());
+      return `<tr><td><b>${esc(e.name)}</b><div class="hint">${esc(e.cat)}</div></td><td>${has?'<span class="pill ok">hinterlegt</span>':'<span class="pill mute">Quader (Richtmaße)</span>'}</td>
+        <td class="muted" style="font-size:12.5px">${e.mfr?`<a href="https://www.google.com/search?q=${encodeURIComponent('site:'+e.mfr+' ')}${q}+CAD+OR+STEP+OR+3D" target="_blank" rel="noopener">Hersteller</a> · `:''}<a href="https://grabcad.com/library?query=${q}" target="_blank" rel="noopener">GrabCAD</a> · <a href="https://www.printables.com/search/models?q=${q}" target="_blank" rel="noopener">Printables</a></td>
+        <td class="r"><label class="btn sm" style="cursor:pointer">${has?'Ersetzen':'STL/OBJ zuordnen'}<input type="file" data-mdl="${esc(e.id)}" accept=".stl,.obj" hidden></label>${has?` <button class="btn sm" data-rmm="${esc(e.id)}" style="padding:0 8px">${ICON.trash}</button>`:''}</td></tr>`}).join('')};
+    $('#files',root).addEventListener('change',async e=>{const k=e.target.dataset.mdl;if(!k)return;const f=e.target.files[0];e.target.value='';if(!f)return;try{const m=await readModel(f);if(!m.tris)throw 0;await CB_DB.put(k,{name:f.name,data:await f.arrayBuffer()});modelKeys.add(k);await loadModel(k);renderLib();renderFiles();dirty=true;toast(`3D-Modell zugeordnet (${nf(m.tris)} Dreiecke) – wird auf die Gerätemaße skaliert`)}catch(err){toast('3D-Datei nicht lesbar')}});
+    $('#files',root).addEventListener('click',async e=>{const b=e.target.closest('[data-rmm]');if(!b)return;await CB_DB.del(b.dataset.rmm);modelKeys.delete(b.dataset.rmm);delete models[b.dataset.rmm];renderLib();renderFiles();dirty=true});
+    // ---------- Liste & Prüfung ----------
+    function renderList(light){const rows=st.comps.map(c=>{const rk=c.he&&isRack();return `<tr data-id="${c.id}" class="${c.id===st.sel?'sel':''}"><td><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.color};margin-right:6px"></i><input class="cell" type="text" data-f="name" value="${esc(c.name)}" style="min-width:150px"></td>
+        <td>${rk?`<span class="muted">${c.he} HE · Platz</span> <input class="cell" type="number" data-f="slot" min="1" max="${st.he}" value="${c.slot}" style="width:56px">`:`<input class="cell" type="number" data-f="w" value="${c.w}" style="width:64px"> × <input class="cell" type="number" data-f="h" value="${c.h}" style="width:58px"> × <input class="cell" type="number" data-f="d" value="${c.d}" style="width:64px">`}</td>
+        ${rk?`<td><input class="cell" type="number" data-f="d" value="${c.d}" style="width:64px"> <span class="muted">T</span></td>`:`<td class="muted tnum">x ${nf(c.x)} · y ${nf(c.y)} · z ${nf(c.z)}</td>`}
+        <td><input class="cell" type="number" data-f="kg" value="${c.kg}" step="0.1" style="width:60px"></td><td><input type="color" data-f="color" value="${c.color}" style="width:30px;height:28px;padding:2px"></td>
+        <td class="r">${rk?'':`<button class="btn sm" data-a="up" title="Eine Ebene höher stapeln" style="padding:0 8px">▲</button> <button class="btn sm" data-a="rot" title="Drehen (R)" style="padding:0 8px">↻</button> `}<button class="btn sm" data-a="dup" title="Duplizieren" style="padding:0 8px">${ICON.copy}</button> <button class="btn sm" data-a="del" style="padding:0 8px">${ICON.trash}</button></td></tr>`}).join('');
+      if(light){const tb=$('#comps',root);if(tb.rows.length===st.comps.length+1){st.comps.forEach((c,i)=>{const r=tb.rows[i+1];r.classList.toggle('sel',c.id===st.sel);if(!(c.he&&isRack()))r.cells[2].textContent=`x ${nf(c.x)} · y ${nf(c.y)} · z ${nf(c.z)}`});return}}
+      $('#comps',root).innerHTML=st.comps.length?`<tr><th>Gerät</th><th>Maße B × H × T (mm) / HE</th><th>Position</th><th>kg</th><th></th><th></th></tr>${rows}`:'<tr><td class="muted">Noch leer – Geräte links aus der Bibliothek anklicken.</td></tr>'}
+    $('#comps',root).addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const c=st.comps.find(x=>x.id===tr.dataset.id);st.sel=c.id;const b=e.target.closest('[data-a]');
+      if(b){if(b.dataset.a==='del')st.comps=st.comps.filter(x=>x!==c);if(b.dataset.a==='rot'){c.rot=c.rot?0:1}if(b.dataset.a==='up'){liftUp(c);save();renderList();calc();dirty=true;return}if(b.dataset.a==='dup'){const L=lib().find(x=>x.id===c.libId)||c;addComp({...L,name:c.name,w:c.w,h:c.h,d:c.d,kg:c.kg,color:c.color,he:c.he||L.he});return}relayout();save();renderList();calc()}
+      else renderList(true);dirty=true});
+    $('#comps',root).addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const c=st.comps.find(x=>x.id===e.target.closest('tr').dataset.id);
+      if(f==='name'||f==='color')c[f]=e.target.value;else c[f]=Math.max(f==='slot'?1:0,parseFloat(e.target.value)||0);if(['w','h','d','slot'].includes(f))relayout();save();calc();dirty=true});
+    let issues=[];
+    function calc(){const I=inner(),O=outer(),f=fo();issues=[];
+      st.comps.forEach(c=>{const b=fullBox(c);
+        if(c.he&&isRack()){if(c.slot+c.he-1>st.he)issues.push(`${c.name}: belegt HE ${c.slot}–${c.slot+c.he-1}, Case hat nur ${st.he} HE`);if(c.d>st.depth)issues.push(`${c.name}: ${c.d} mm tief, Einbautiefe nur ${st.depth} mm`);if(c.d>st.depth-50&&c.d<=st.depth)issues.push(`${c.name}: weniger als 50 mm Platz für Stecker hinten`)}
+        else{if(b.x1>I.W-f+0.5||b.z1>I.D-f+0.5||b.x0<f-0.5||b.z0<f-0.5)issues.push(`${c.name}: passt in der Grundfläche nicht (${nf(sz(c).w)}×${nf(sz(c).d)} mm)`);if(b.y1>I.H-f+0.5)issues.push(`${c.name}: ragt ${nf(b.y1-(I.H-f))} mm über die Innenhöhe`)}});
+      for(let i=0;i<st.comps.length;i++)for(let j=i+1;j<st.comps.length;j++){const a=fullBox(st.comps[i]),b=fullBox(st.comps[j]);if(a.x0<b.x1-1&&a.x1>b.x0+1&&a.y0<b.y1-1&&a.y1>b.y0+1&&a.z0<b.z1-1&&a.z1>b.z0+1)issues.push(`${st.comps[i].name} überschneidet sich mit ${st.comps[j].name}`)}
+      const panels=2*(O.W*O.H+O.W*O.D+O.H*O.D)/1e6,caseKg=panels*(st.wall===7?4.6:st.wall===12?7.6:6.1)*1.25+(st.wheels?3.2:0)+(isRack()?2.5:0)+(st.type==='shock'?6:0),compKg=st.comps.reduce((a,c)=>a+(+c.kg||0),0),tot=caseKg+compKg;
+      const usedHE=st.comps.filter(c=>c.he&&isRack()).reduce((a,c)=>a+c.he,0);
+      $('#stats',root).innerHTML=`<div class="stat hl"><div class="k">Außenmaß B × H × T</div><div class="v" style="font-size:20px">${nf(O.W)} × ${nf(O.H+(st.wheels?100:0))} × ${nf(O.D)}<small>mm</small></div><div class="d">innen ${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</div></div>
+        <div class="stat"><div class="k">Gewicht (geschätzt)</div><div class="v" style="font-size:20px">${nf(tot,1)}<small>kg</small></div><div class="d">Case ≈ ${nf(caseKg,1)} kg + Inhalt ${nf(compKg,1)} kg</div></div>
+        <div class="stat"><div class="k">${isRack()?'Höheneinheiten':'Volumen'}</div><div class="v" style="font-size:20px">${isRack()?`${usedHE} / ${st.he}`:nf(I.W*I.H*I.D/1e6,1)}<small>${isRack()?'HE':'l'}</small></div><div class="d">${isRack()?`${st.he-usedHE} HE frei`:`außen ${nf(O.W*O.H*O.D/1e6,1)} l`}</div></div>
+        <div class="stat"><div class="k">Tragen</div><div class="v" style="font-size:20px;color:${tot>50?'var(--bad)':tot>25?'var(--warn)':'var(--ok)'}">${tot<=25?'1 Person':tot<=50?'2 Personen':'Rollen/Hubwagen'}</div><div class="d">${O.W<=800&&O.D<=1200?`Europalette: ${Math.floor(1200/O.D)*Math.floor(800/O.W)||Math.floor(1200/O.W)*Math.floor(800/O.D)} pro Lage`:'größer als Europalette'}</div></div>`;
+      $('#issues',root).innerHTML=issues.length?issues.map(i=>`<span class="pill warn" style="margin:0 6px 6px 0">${esc(i)}</span>`).join(''):(st.comps.length?'<span class="pill ok">Alles passt</span>':'');dirty=true}
+    const save=()=>store.set('case',{...st,comps:st.comps.map(c=>({...c}))});
+    // ---------- Einstellungen ----------
+    const syncType=()=>{$$('.f-rack',root).forEach(e=>e.style.display=isRack()?'':'none');$$('.f-box',root).forEach(e=>e.style.display=isRack()?'none':'');$$('.f-trunk',root).forEach(e=>e.style.display=st.type==='trunk'?'':'none')};
+    root.addEventListener('input',e=>{const t=e.target;if(t.closest('#comps')||t.closest('#files')||/^n[A-Z]/.test(t.id))return;if(t.id==='libq'){st.q=t.value;renderLib();return}
+      const prevType=st.type;st.name=$('#cname',root).value;st.type=$('#ctype',root).value;['he','depth','iw','ih','id','foam','lidF','lidR','fach'].forEach(k=>st[k]=Math.max(0,parseFloat($('#'+k,root).value)||0));st.wall=parseFloat($('#wall',root).value)||9.5;
+      st.wheels=$('#wheels',root).checked;st.labels=$('#labels',root).checked;
+      if(prevType!==st.type){const p=CASE_PRESETS[st.type];Object.assign(st,p);['he','depth','iw','ih','id'].forEach(k=>$('#'+k,root).value=st[k]);st.comps.forEach(c=>{const L=lib().find(x=>x.id===c.libId);c.he=isRack()&&L&&L.he?L.he:0;c.y=9999});fitCam()}
+      syncType();relayout();save();renderList();calc()});
+    root.addEventListener('change',e=>{if(e.target.name==='cbcat'){st.cat=e.target.value;renderLib()}});
+    $('#auto',root).onclick=()=>{const I=inner(),f=fo();let x=f,z=f,row=0;st.comps.filter(c=>!(c.he&&isRack())).sort((a,b)=>b.w*b.d-a.w*a.d).forEach(c=>{let s=sz(c);if(s.w>s.d&&I.W<I.D||s.w<s.d&&I.W>I.D){c.rot=c.rot?0:1;s=sz(c)}
+      if(x+s.w>I.W-f){x=f;z+=row;row=0}c.x=x;c.z=z;c.y=0;x+=s.w+5;row=Math.max(row,s.d+5)});
+      let s=1;st.comps.filter(c=>c.he&&isRack()).forEach(c=>{c.slot=s;s+=c.he});relayout();save();renderList();calc()};
+    $('#clr',root).onclick=()=>{if(st.comps.length&&confirm('Alle Geräte entfernen?')){st.comps=[];st.sel=null;save();renderList();calc()}};
+    $('#csv',root).onclick=()=>{const I=inner(),O=outer(),rows=[['Pos','Gerät','B (mm)','H (mm)','T (mm)','HE','Platz/Position','kg']];st.comps.forEach((c,i)=>rows.push([i+1,c.name,c.w,c.h,c.d,c.he||'',c.he&&isRack()?`HE ${c.slot}`:`x${nf(c.x)} y${nf(c.y)} z${nf(c.z)}${c.rot?' gedreht':''}`,c.kg]));
+      rows.push([],['Case',CASE_TYPES.find(t=>t[0]===st.type)[1],'Innen',`${nf(I.W)}×${nf(I.H)}×${nf(I.D)}`,'Außen',`${nf(O.W)}×${nf(O.H)}×${nf(O.D)}`,'Wand',st.wall+' mm']);
+      download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n')],{type:'text/csv'}),`${slug(st.name)}_stueckliste.csv`)};
+    $('#save',root).onclick=()=>download(new Blob([JSON.stringify({type:'avtoolbox-case',version:1,data:st,library:custom()},null,2)],{type:'application/json'}),`${slug(st.name)}.case.json`);
+    $('#load',root).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!j.data||!Array.isArray(j.data.comps))throw 0;if(Array.isArray(j.library)){const ids=new Set(custom().map(x=>x.id));store.set('caseLib',[...custom(),...j.library.filter(x=>!ids.has(x.id))])}store.set('case',j.data);toast('Projekt geladen');route()}catch(err){toast('Datei nicht lesbar')}};
+    $('#rep',root).onclick=()=>{dirty=true;render();cancelAnimationFrame(raf);const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.fillStyle='#0b0e15';x.fillRect(0,0,c.width,c.height);x.drawImage(cv,0,0);x.drawImage(ov,0,0);const img=c.toDataURL('image/jpeg',0.9);render();
+      const I=inner(),O=outer(),td='style="padding:4px 7px;border-bottom:1px solid #ddd"';
+      $('#printArea').innerHTML=`<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10.5pt;width:180mm"><h1 style="font-size:19pt;margin:0 0 4px">${esc(st.name)}</h1><div style="color:#666;margin-bottom:10px">${CASE_TYPES.find(t=>t[0]===st.type)[1]} · ${new Date().toLocaleDateString('de-DE')} · AV Toolbox Case-Builder</div>
+        <img src="${img}" style="width:100%;border-radius:6px;margin-bottom:10px">
+        <table style="width:100%;border-collapse:collapse;margin-bottom:10px"><tr><td ${td}>Innenmaß B × H × T</td><td ${td}><b>${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</b></td></tr><tr><td ${td}>Außenmaß (ca.)</td><td ${td}><b>${nf(O.W)} × ${nf(O.H)} × ${nf(O.D)} mm</b></td></tr>
+          ${isRack()?`<tr><td ${td}>Rack</td><td ${td}><b>${st.he} HE, Einbautiefe ${st.depth} mm, Deckel vorne ${st.lidF} / hinten ${st.lidR} mm${st.type==='shock'?', Shock-Mount':''}</b></td></tr>`:`<tr><td ${td}>Schaumstoff</td><td ${td}><b>${st.foam} mm${st.type==='trunk'?`, ${st.fach} Fächer`:''}</b></td></tr>`}
+          <tr><td ${td}>Material</td><td ${td}><b>${st.wall} mm Multiplex, Alu-Profile, Kugelecken, Klappgriffe${st.wheels?', 4 Rollen (2 gebremst)':''}</b></td></tr></table>
+        <table style="width:100%;border-collapse:collapse;font-size:9.5pt"><tr style="background:#f2f2f2"><th ${td}>#</th><th ${td}>Gerät</th><th ${td}>B×H×T mm</th><th ${td}>Platz</th><th ${td}>kg</th></tr>${st.comps.map((c,i)=>`<tr><td ${td}>${i+1}</td><td ${td}>${esc(c.name)}</td><td ${td}>${c.he&&isRack()?`${c.he} HE × ${c.d}`:`${nf(c.w)}×${nf(c.h)}×${nf(c.d)}`}</td><td ${td}>${c.he&&isRack()?'HE '+c.slot:'frei'}</td><td ${td}>${nfa(c.kg,1)}</td></tr>`).join('')}</table>
+        <p style="color:#777;font-size:8.5pt;margin-top:10px">Gerätemaße sind Richtwerte – vor dem Bau mit den Datenblättern und am Gerät prüfen (Stecker, Kabelradien, Lüftung).</p></div>`;
+      let ps=$('#printPage');if(!ps){ps=document.createElement('style');ps.id='printPage';document.head.appendChild(ps)}ps.textContent='@media print{@page{size:A4;margin:12mm}}';setTimeout(()=>window.print(),150)};
+    // ---------- Start ----------
+    syncType();renderLib();renderList();relayout();calc();resize();fitCam();render();
+    const ro=new ResizeObserver(()=>{resize();dirty=true});ro.observe($('#view',root));
+    CB_DB.keys().then(async ks=>{ks.forEach(k=>modelKeys.add(k));for(const k of ks)await loadModel(k);renderLib();renderFiles();dirty=true}).catch(()=>renderFiles());
+    renderFiles();
+    return()=>{cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener('keydown',keyH)};
+  }});
+
 /* ====================================================================
    Glass dropdowns (ersetzt native <select> optisch, Wert bleibt im <select>)
    ==================================================================== */
@@ -3107,7 +3437,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.5 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.6 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
