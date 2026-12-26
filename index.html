@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="2.7">
+<meta name="version" content="2.8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -318,7 +318,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v2.7</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v2.8</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -3115,14 +3115,15 @@ const CASE_LIB=[
   ['ktr','Kabel & Zubehör','Kabeltrommel (Ø 300)',300,200,300,4,0,'#b91c1c',''],['kb','Kabel & Zubehör','Kabelbündel (10 m XLR)',220,80,220,1.2,0,'#1f2937',''],['box','Kabel & Zubehör','Box (frei)',300,200,300,2,0,'#7090ff',''],
 ];
 const CASE_TYPES=[['rack','19″-Rackcase'],['shock','19″-Rackcase mit Shock-Mount'],['box','Transportcase (Universal)'],['mixer','Pultcase (Mischpult)'],['trunk','Truhe / Kabelcase mit Fächern']];
+const CASE_MODELS=[["std2","Standard 19″","2 HE · 450 mm Einbautiefe",{"type":"rack","he":2,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std3","Standard 19″","3 HE · 450 mm Einbautiefe",{"type":"rack","he":3,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std4","Standard 19″","4 HE · 450 mm Einbautiefe",{"type":"rack","he":4,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std6","Standard 19″","6 HE · 450 mm Einbautiefe",{"type":"rack","he":6,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std8","Standard 19″","8 HE · 450 mm Einbautiefe",{"type":"rack","he":8,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std10","Standard 19″","10 HE · 450 mm Einbautiefe",{"type":"rack","he":10,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std12","Standard 19″","12 HE · 450 mm Einbautiefe",{"type":"rack","he":12,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std16","Standard 19″","16 HE · 450 mm Einbautiefe",{"type":"rack","he":16,"depth":450,"wall":9.5,"lidF":80,"lidR":80,"wh":"none","ext":null,"extW":false,"src":""}],["std6s","Standard 19″","6 HE · 500 mm Shock-Mount",{"type":"shock","he":6,"depth":500,"wall":9.5,"lidF":80,"lidR":80,"wh":"100","ext":null,"extW":false,"src":""}],["std12s","Standard 19″","12 HE · 500 mm Shock-Mount, Rollen",{"type":"shock","he":12,"depth":500,"wall":9.5,"lidF":80,"lidR":80,"wh":"100","ext":null,"extW":false,"src":""}],["eu600400","Euro-Modul (Truckpack)","600 × 400 mm außen, H 400",{"type":"box","iw":551.0,"ih":351.0,"id":351.0,"wall":9.5,"lidBox":0,"wh":"none","fach":1,"ext":[600,400,400],"extW":false,"src":""}],["eu800600","Euro-Modul (Truckpack)","800 × 600 mm außen, H 500",{"type":"box","iw":751.0,"ih":451.0,"id":551.0,"wall":9.5,"lidBox":0,"wh":"100","fach":1,"ext":[800,500,600],"extW":false,"src":""}],["eu1200400","Euro-Modul (Truckpack)","1200 × 400 mm außen, H 450",{"type":"trunk","iw":1151.0,"ih":401.0,"id":351.0,"wall":9.5,"lidBox":0,"wh":"100","fach":3,"ext":[1200,450,400],"extW":false,"src":""}],["eu1200600","Euro-Modul (Truckpack)","1200 × 600 mm außen, H 600",{"type":"trunk","iw":1151.0,"ih":551.0,"id":551.0,"wall":9.5,"lidBox":0,"wh":"100","fach":3,"ext":[1200,600,600],"extW":false,"src":""}],["eu1200800","Euro-Modul (Truckpack)","1200 × 800 mm außen, H 800",{"type":"trunk","iw":1151.0,"ih":751.0,"id":751.0,"wall":9.5,"lidBox":0,"wh":"100","fach":3,"ext":[1200,800,800],"extW":false,"src":""}],["thon6l50","Thon","Rack 6U Live 50",{"type":"rack","he":6,"depth":470,"wall":7,"lidF":60,"lidR":60,"wh":"none","ext":[550,325,634],"extW":false,"src":"thomann.de"}],["thon6l","Thon","Rack 6HE Live (37 cm)",{"type":"rack","he":6,"depth":370,"wall":7,"lidF":65,"lidR":65,"wh":"none","ext":[550,325,545],"extW":false,"src":"thomann.de"}],["thon4l50","Thon","Rack 4U Live 50",{"type":"rack","he":4,"depth":470,"wall":7,"lidF":60,"lidR":60,"wh":"none","ext":null,"extW":false,"src":"thomann.de"}],["thon12s","Thon","Rack 12U Profi 50 Shockmount",{"type":"shock","he":12,"depth":500,"wall":9.5,"lidF":40,"lidR":40,"wh":"100","ext":[622,789,684],"extW":true,"src":"thomann.de"}],["thonk8","Thon","19″-Koffer 8 HE (Pult, 12 cm Einbautiefe)",{"type":"mixer","iw":506,"ih":151,"id":351,"wall":7,"lidBox":0,"wh":"none","fach":1,"ext":[550,195,395],"extW":false,"src":"thomann.de"}],["thonk10","Thon","19″-Koffer 10 HE (Pult, 12 cm Einbautiefe)",{"type":"mixer","iw":506,"ih":151,"id":441,"wall":7,"lidBox":0,"wh":"none","fach":1,"ext":[550,195,485],"extW":false,"src":"thomann.de"}],["thonk12","Thon","19″-Koffer 12 HE (Pult, 12 cm Einbautiefe)",{"type":"mixer","iw":506,"ih":151,"id":531,"wall":7,"lidBox":0,"wh":"none","fach":1,"ext":[550,195,575],"extW":false,"src":"thomann.de"}],["thonz","Thon","Zubehörcase 60×40×40",{"type":"box","iw":596,"ih":396,"id":396,"wall":7,"lidBox":0,"wh":"none","fach":1,"ext":[640,440,440],"extW":false,"src":"thomann.de"}],["fp2e","Flyht Pro","Rack 2U Eco 40",{"type":"rack","he":2,"depth":400,"wall":7,"lidF":40,"lidR":40,"wh":"none","ext":[535,145,515],"extW":false,"src":"thomann.de"}],["fp3l","Flyht Pro","Rack 3U Live 40",{"type":"rack","he":3,"depth":400,"wall":7,"lidF":45,"lidR":45,"wh":"none","ext":[560,190,538],"extW":false,"src":"thomann.de"}],["fp4e","Flyht Pro","Rack 4U Eco 40",{"type":"rack","he":4,"depth":400,"wall":7,"lidF":40,"lidR":40,"wh":"none","ext":[535,228,515],"extW":false,"src":"thomann.de"}],["fp5l","Flyht Pro","Rack 5U Live 40",{"type":"rack","he":5,"depth":400,"wall":7,"lidF":55,"lidR":55,"wh":"none","ext":[560,280,550],"extW":false,"src":"thomann.de"}],["fp8e","Flyht Pro","Rack 8U Eco 40",{"type":"rack","he":8,"depth":400,"wall":7,"lidF":40,"lidR":40,"wh":"none","ext":[535,405,505],"extW":false,"src":"thomann.de"}],["fpacc","Flyht Pro","Accessory Case 120×40×40 Wheel",{"type":"box","iw":1191.0,"ih":416.0,"id":401.0,"wall":9.5,"lidBox":50,"wh":"100","fach":1,"ext":[1240,465,450],"extW":false,"src":"thomann.de"}],["fpu1","Flyht Pro","Case Universal 1 / 60 cm",{"type":"trunk","iw":591.0,"ih":581.0,"id":551.0,"wall":9.5,"lidBox":115,"wh":"100","fach":3,"ext":[640,630,600],"extW":false,"src":"thomann.de"}],["fpu2","Flyht Pro","Case Universal 2 / 120 cm",{"type":"trunk","iw":1151.0,"ih":561.0,"id":529.0,"wall":9.5,"lidBox":0,"wh":"100","fach":3,"ext":[1200,610,578],"extW":false,"src":"thomann.de"}],["fpmf","Flyht Pro","Multiflex Roadcase 120",{"type":"trunk","iw":1191.0,"ih":621.0,"id":581.0,"wall":9.5,"lidBox":85,"wh":"100","fach":4,"ext":[1240,670,630],"extW":false,"src":"thomann.de"}],["ro6040","Roadinger","Universal-Transport-Case 60×40",{"type":"box","iw":576,"ih":406,"id":376,"wall":7,"lidBox":86,"wh":"none","fach":1,"ext":[620,450,420],"extW":false,"src":"steinigke.de"}],["ro6040r","Roadinger","Universal-Transport-Case 60×40 mit Rollen",{"type":"box","iw":571.0,"ih":408.0,"id":371.0,"wall":9.5,"lidBox":0,"wh":"100","fach":1,"ext":[620,585,420],"extW":true,"src":"steinigke.de"}],["ro8060","Roadinger","Universal-Transport-Case 80×60",{"type":"box","iw":776,"ih":416,"id":576,"wall":7,"lidBox":96,"wh":"none","fach":1,"ext":[820,460,620],"extW":false,"src":"steinigke.de"}],["ro12040","Roadinger","Universal-Transport-Case heavy 120×40",{"type":"box","iw":1171.0,"ih":391.0,"id":371.0,"wall":9.5,"lidBox":0,"wh":"none","fach":1,"ext":[1220,440,420],"extW":false,"src":"steinigke.de"}],["ro12040r","Roadinger","Universal-Transport-Case heavy 120×40 mit Rollen",{"type":"box","iw":1171.0,"ih":408.0,"id":371.0,"wall":9.5,"lidBox":0,"wh":"100","fach":1,"ext":[1220,585,420],"extW":true,"src":"steinigke.de"}],["ro6p45","Roadinger","Rack Pro 6HE 45 cm",{"type":"rack","he":6,"depth":450,"wall":9.5,"lidF":65,"lidR":65,"wh":"none","ext":[555,330,630],"extW":false,"src":"steinigke.de"}],["ro8p45","Roadinger","Rack Profi 8HE 45 cm",{"type":"rack","he":8,"depth":450,"wall":9.5,"lidF":65,"lidR":65,"wh":"none","ext":[555,420,630],"extW":false,"src":"steinigke.de"}],["ro8p45r","Roadinger","Rack Pro 8HE 45 cm mit Rollen",{"type":"rack","he":8,"depth":450,"wall":9.5,"lidF":65,"lidR":65,"wh":"100","ext":[555,420,630],"extW":false,"src":"steinigke.de"}],["ro15p45","Roadinger","Rack Profi 15HE 45 cm",{"type":"rack","he":15,"depth":450,"wall":9.5,"lidF":65,"lidR":65,"wh":"none","ext":[555,720,630],"extW":false,"src":"steinigke.de"}],["ropr2","Roadinger","Verstärkerrack PR-2 6HE 47 cm",{"type":"rack","he":6,"depth":470,"wall":7,"lidF":65,"lidR":65,"wh":"none","ext":[545,320,640],"extW":false,"src":"steinigke.de"}],["gc2e","Gäng Case","PerforLine Eco-Rack DD 2 HE/400 ET",{"type":"rack","he":2,"depth":400,"wall":6.5,"lidF":60,"lidR":60,"wh":"none","ext":null,"extW":false,"src":"Händlerangabe (kirstein.de)"}],["gc4t","Gäng Case","PerforLine Tour-Rack DD 4 HE/450 ET",{"type":"rack","he":4,"depth":450,"wall":6.5,"lidF":60,"lidR":60,"wh":"none","ext":null,"extW":false,"src":"Händlerangabe (kirstein.de)"}],["gc6t","Gäng Case","PerforLine Tour-Rack DD/Sk 6 HE/485 ET",{"type":"rack","he":6,"depth":485,"wall":6.5,"lidF":60,"lidR":60,"wh":"none","ext":null,"extW":false,"src":"Händlerangabe (kirstein.de)"}],["gctf","Gäng Case","Truck-Flex 120 Road-Line (120×60×60)",{"type":"trunk","iw":1151.0,"ih":551.0,"id":551.0,"wall":9.5,"lidBox":0,"wh":"100","fach":4,"ext":[1200,600,600],"extW":false,"src":"Händlerangabe (musicstore.de)"}]];
 const CASE_PRESETS={rack:{he:8,depth:450},shock:{he:8,depth:450},box:{iw:600,ih:400,id:400},mixer:{iw:600,ih:250,id:520},trunk:{iw:1000,ih:500,id:500}};
 function cbLibItem(row){const [id,cat,name,w,h,d,kg,he,color,mfr]=row;return he?{id,cat,name,w:482.6,h:he*HE,d,kg,he,color,mfr}:{id,cat,name,w,h,d,kg,he:0,color,mfr}}
 app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-, Pult- und Kabelcases in 3D bestücken, Geräte-Bibliothek mit eigenen 3D-Dateien (STL/OBJ), Maße, Gewicht und Stückliste.',cat:'plan',hue:28,icon:'case',
   src:['Flightcase-Bau (Richtwerte)','https://de.wikipedia.org/wiki/Flightcase'],
   render(root){
     const uid=()=>Math.random().toString(36).slice(2,9);
-    const def={name:'Neues Case',type:'rack',he:8,depth:450,iw:600,ih:400,id:400,wall:9.5,foam:20,lidF:120,lidR:120,fach:3,wheels:false,labels:true,lid:'open',xr:'real',comps:[],sel:null,cat:'Alle',q:''};
-    const st=Object.assign(def,store.get('case',{}));
+    const def={name:'Neues Case',type:'rack',he:8,depth:450,iw:600,ih:400,id:400,wall:9.5,foam:20,lidF:120,lidR:120,fach:3,lidBox:0,preset:'',wheels:false,wh:'none',brk:2,wmount:'direct',labels:true,lid:'open',xr:'real',comps:[],sel:null,cat:'Alle',q:''};
+    const st=Object.assign(def,store.get('case',{}));if(st.wheels&&st.wh==='none'&&!store.get('case',{}).wh)st.wh='100';
     const custom=()=>store.get('caseLib',[]);
     const lib=()=>[...CASE_LIB.map(cbLibItem),...custom()];
     let models={},modelKeys=new Set();
@@ -3146,14 +3147,19 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       <div>
         <div class="card mb"><h2>Case</h2><p class="sub">Bauform und Innenmaße</p>
           <div class="field"><label>Bezeichnung</label><input type="text" id="cname" value="${esc(st.name)}"></div>
+          <div class="field"><label>Vorlage (Hersteller / Standardmaß)</label><select id="preset">${opts([['','Freie Maße (eigene Werte)'],...CASE_MODELS.map(([i,g,n])=>[i,g+' · '+n])],st.preset||'')}</select></div>
+          <p class="hint" id="presetInfo" style="margin-top:-4px"></p>
           <div class="field"><label>Bauform</label><select id="ctype">${opts(CASE_TYPES,st.type)}</select></div>
           <div class="grid g2 f-rack"><div class="field"><label>Höheneinheiten (HE)</label><input type="number" id="he" min="1" max="45" value="${st.he}"></div><div class="field"><label>Einbautiefe (mm)</label><input type="number" id="depth" min="100" step="10" value="${st.depth}"></div>
             <div class="field"><label>Deckel vorne (mm)</label><input type="number" id="lidF" min="0" step="10" value="${st.lidF}"></div><div class="field"><label>Deckel hinten (mm)</label><input type="number" id="lidR" min="0" step="10" value="${st.lidR}"></div></div>
           <div class="grid g3 f-box"><div class="field"><label>Innen B</label><input type="number" id="iw" min="50" step="10" value="${st.iw}"></div><div class="field"><label>Innen H</label><input type="number" id="ih" min="30" step="10" value="${st.ih}"></div><div class="field"><label>Innen T</label><input type="number" id="id" min="50" step="10" value="${st.id}"></div></div>
-          <div class="grid g2"><div class="field"><label>Wandstärke (mm)</label><select id="wall">${opts([[7,'7 mm'],[9.5,'9,5 mm'],[12,'12 mm']],st.wall)}</select></div><div class="field f-box"><label>Schaumstoff (mm)</label><input type="number" id="foam" min="0" max="100" step="5" value="${st.foam}"></div>
+          <div class="grid g2"><div class="field"><label>Wandstärke (mm)</label><select id="wall">${opts([[6.5,'6,5 mm'],[7,'7 mm'],[9.5,'9,5 mm'],[12,'12 mm']],st.wall)}</select></div><div class="field f-box"><label>Deckelhöhe innen (0 = auto)</label><input type="number" id="lidBox" min="0" step="5" value="${st.lidBox||0}"></div><div class="field f-box"><label>Schaumstoff (mm)</label><input type="number" id="foam" min="0" max="100" step="5" value="${st.foam}"></div>
             <div class="field f-trunk"><label>Fächer</label><input type="number" id="fach" min="1" max="8" value="${st.fach}"></div></div>
           <div class="grid g2"><div class="field"><label>Deckel</label><select id="lid">${opts([['open','offen / abgenommen'],['closed','geschlossen'],['none','ausblenden']],st.lid||'open')}</select></div><div class="field"><label>Darstellung</label><select id="xr">${opts([['real','Realistisch'],['xray','Röntgen (Wände transparent)']],st.xr||'real')}</select></div></div>
-          <label class="check"><input type="checkbox" id="wheels" ${st.wheels?'checked':''}> Rollen (4 Stück, 100 mm, 2 mit Bremse)</label>
+          <div class="grid g3"><div class="field"><label>Rollen</label><select id="wh">${opts([['none','keine'],['auto','automatisch (optimal)'],['75','75 mm'],['100','100 mm'],['125','125 mm'],['150','150 mm']],st.wh)}</select></div>
+            <div class="field f-wh"><label>Bremsen</label><select id="brk">${opts([[2,'2 (vorne)'],[4,'alle 4'],[0,'keine']],st.brk)}</select></div>
+            <div class="field f-wh"><label>Montage</label><select id="wmount">${opts([['direct','direkt am Boden'],['board','auf Rollbrett']],st.wmount)}</select></div></div>
+          <p class="hint f-wh" id="whHint" style="margin-top:-4px"></p>
           <label class="check"><input type="checkbox" id="labels" ${st.labels?'checked':''}> Beschriftung in 3D anzeigen</label></div>
         <div class="card mb"><h2>Geräte-Bibliothek</h2><p class="sub">Klick fügt ins Case ein · Richtmaße, bitte mit Datenblatt prüfen</p>
           <div class="field"><input type="text" id="libq" placeholder="Gerät suchen …" value="${esc(st.q)}"></div>
@@ -3178,14 +3184,15 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       </div></div>`;
     // ---------- Geometrie ----------
     const isRack=()=>st.type==='rack'||st.type==='shock';
-    const inner=()=>{if(isRack()){const sh=st.type==='shock'?25:0;return{W:482.6+2*12+2*sh,H:st.he*HE+2*sh,D:st.depth+2*sh,sh}}return{W:st.iw,H:st.ih,D:st.id,sh:0}};
+    const inner=()=>{if(isRack()){const sh=st.type==='shock'?25:0;return{W:510+2*sh,H:st.he*HE+10+2*sh,D:st.depth+2*sh,sh}}return{W:st.iw,H:st.ih,D:st.id,sh:0}};
     const outer=()=>{const I=inner(),t=st.wall+3;if(isRack())return{W:I.W+2*t,H:I.H+2*t,D:I.D+st.lidF+st.lidR+2*t};return{W:I.W+2*t,H:I.H+2*t,D:I.D+2*t}};
+    const extDims=()=>{const O=outer(),w=wheelSpec();return{W:O.W+24,H:O.H+12+(w?w.total:12),D:O.D+24,Hc:O.H+24}};
     const fo=()=>isRack()?0:st.foam;
     const sz=c=>c.rot?{w:c.d,d:c.w}:{w:c.w,d:c.d};
     const bbox=c=>{const s=sz(c);return{x0:c.x,x1:c.x+s.w,y0:c.y,y1:c.y+(c.shelf?3:c.h),z0:c.z,z1:c.z+s.d}};
     const overlapXZ=(a,b)=>a.x0<b.x1-0.5&&a.x1>b.x0+0.5&&a.z0<b.z1-0.5&&a.z1>b.z0+0.5;
     const place=c=>{const I=inner(),f=fo();
-      if(c.he&&isRack()){c.rot=0;c.x=(I.W-482.6)/2;c.z=I.sh;c.y=I.H-I.sh-(c.slot-1+c.he)*HE;return}
+      if(c.he&&isRack()){c.rot=0;c.x=(I.W-482.6)/2;c.z=I.sh;c.y=I.H-I.sh-5-(c.slot-1+c.he)*HE;return}
       const s=sz(c);c.x=clamp(c.x,f,Math.max(f,I.W-f-s.w));c.z=clamp(c.z,f,Math.max(f,I.D-f-s.d));
       // Schwerkraft: fällt auf die höchste Fläche unterhalb der aktuellen Höhe
       const me=bbox(c);let y=isRack()?I.sh:f;st.comps.forEach(o=>{if(o===c)return;const b=fullBox(o);if(!overlapXZ(me,b))return;const top=o.shelf?b.y0+3:b.y1;if(top<=c.y+1)y=Math.max(y,top)});c.y=y};
@@ -3217,12 +3224,21 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
     const MAT={panel:[[0.055,0.055,0.06],0.16],alu:[[0.64,0.66,0.69],0.55],alu2:[[0.88,0.9,0.92],0.6],aluD:[[0.22,0.23,0.25],0.3],chrome:[[0.72,0.74,0.77],1],dark:[[0.025,0.025,0.03],0.12],
       rubber:[[0.035,0.035,0.04],0.22],blue:[[0.1,0.2,0.42],0.35],hub:[[0.42,0.44,0.47],0.6],foam:[[0.16,0.16,0.18],0.02],hinge:[[0.62,0.64,0.67],0.75]};
     let hw=null,hwKey='';
-    const lidH=O=>O.H<220?Math.round(O.H*0.35):clamp(Math.round(O.H*0.22/10)*10,60,150);
+    // Lenkrollen (Richtwerte typischer blauer Elastik-Lenkrollen): Bauhöhe, Traglast je Rolle, Gewicht je Rolle
+    const CASTERS={75:{d:75,h:100,load:70,kg:0.55},100:{d:100,h:128,load:100,kg:0.8},125:{d:125,h:155,load:140,kg:1.15},150:{d:150,h:192,load:200,kg:1.7}};
+    const baseKg=()=>{const O=outer(),panels=2*(O.W*O.H+O.W*O.D+O.H*O.D)/1e6;return{caseKg:panels*(st.wall===6.5?4.1:st.wall===7?4.6:st.wall===12?7.6:6.1)*1.25+(isRack()?2.5:0)+(st.type==='shock'?6:0),compKg:st.comps.reduce((a,c)=>a+(+c.kg||0),0)}};
+    const wheelSpec=()=>{if(st.wh==='none')return null;const O=outer(),k=baseKg(),board=st.wmount==='board';
+      const est=k.caseKg+k.compKg+(board?O.W*O.D/1e6*8+1:0);
+      // Auslegung: auf unebenem Boden tragen nur 3 von 4 Rollen, dazu 25 % Reserve für Stöße (Schwellen, Rampen)
+      const need=est*1.25/3;let d;
+      if(st.wh==='auto'){let min=75;if(O.H>700||est>40||O.W*O.D>0.35e6)min=100;if(O.H>1300||est>120)min=125;if(est>220)min=150;d=[75,100,125,150].find(x=>x>=min&&CASTERS[x].load>=need)||150}else d=+st.wh;
+      const c=CASTERS[d],kg=4*c.kg+(board?O.W*O.D/1e6*8+1:0);return{...c,need,ok:c.load>=need,board,bh:board?18:0,kg,total:c.h+(board?18:0),auto:st.wh==='auto'}};
+    const lidH=O=>st.lidBox>0&&!isRack()?Math.min(O.H-60,st.lidBox+st.wall+3):O.H<220?Math.round(O.H*0.35):clamp(Math.round(O.H*0.22/10)*10,60,150);
     const buildHW=()=>{
       const G={};const add=(k,pr,M)=>{const o=G[k]||(G[k]={p:[],n:[]}),i=M4.inv(M),P=pr.p,N=pr.n;for(let v=0;v<P.length;v+=3){const x=P[v],y=P[v+1],z=P[v+2];
         o.p.push(M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]);const a=N[v],b=N[v+1],c=N[v+2];
         const nx=i[0]*a+i[1]*b+i[2]*c,ny=i[4]*a+i[5]*b+i[6]*c,nz=i[8]*a+i[9]*b+i[10]*c,l=Math.hypot(nx,ny,nz)||1;o.n.push(nx/l,ny/l,nz/l)}};
-      const I=inner(),O=outer(),t=st.wall+3,T=st.wall,ox=-t,oy=-t,oz=isRack()?-(t+st.lidF):-t,gy=oy-(st.wheels?100:0),lid=st.lid||'open';
+      const I=inner(),O=outer(),t=st.wall+3,T=st.wall,ox=-t,oy=-t,oz=isRack()?-(t+st.lidF):-t,gy=oy-(wheelSpec()?wheelSpec().total:0),lid=st.lid||'open';
       const f=2,P=24,sb=22,so=f+2.5;
       const mk=B=>({b:(k,x,y,z,w,h,d)=>add(k,CUB,M4.mul(B,M4.mul(M4.tr(x+w/2,y+h/2,z+d/2),M4.sc(w,h,d)))),
         sp:(k,pr,x,y,z,rx,ry,rz)=>add(k,pr,M4.mul(B,M4.mul(M4.tr(x,y,z),M4.sc(2*rx,2*ry,2*rz)))),
@@ -3247,9 +3263,15 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       // Butterfly-Verschluss: Schließteil (Korpus) und Flügel (Deckel); vert = Fuge senkrecht
       const catchL=(F,fc,a,y,vert)=>{const w=vert?56:72,h=vert?72:56;F.fb('chrome',fc,a,y,so,w,h,2);F.fb('dark',fc,a,y,so+2,w-18,h-18,0.4);F.fb('chrome',fc,vert?a-w/2+9:a,vert?y:y+h/2-9,so+2,vert?18:16,vert?16:18,6);rivets(F,fc,a,y,so+2,w,h)};
       const wing=(F,fc,a,y)=>{const w=72,h=52;F.fb('chrome',fc,a,y,so,w,h,2);F.fb('dark',fc,a,y,so+2,w-16,h-16,0.4);F.fs('chrome',SPH,fc,a,y,so+3.5,15,2.4);F.fb('chrome',fc,a,y,so+4,44,9,2.6);F.fs('chrome',SPHL,fc,a,y,so+6,4.5,2.5);rivets(F,fc,a,y,so+2,w,h)};
-      const caster=(g,x,z,brake)=>{g.b('chrome',x-36,-3.5,z-32,72,3.5,64);[[-28,-24],[28,-24],[-28,24],[28,24]].forEach(([u,v])=>g.sp('chrome',SPHL,x+u,-4,z+v,4,1.6,4));
-        g.cyl('chrome','y',x,-10,z,25,9);const wz=z+12;g.b('chrome',x-20,-15,z-16,40,4,46);g.b('chrome',x-20,-62,wz-14,4,48,28);g.b('chrome',x+16,-62,wz-14,4,48,28);
-        g.cyl('blue','x',x,-60,wz,40,28);g.cyl('hub','x',x,-60,wz,25,30);g.cyl('chrome','x',x,-60,wz,7,44);if(brake){g.b('chrome',x-14,-30,wz-58,28,3,34);g.b('chrome',x-14,-34,wz-60,28,7,4)}};
+      const WS=wheelSpec();
+      const caster=(g,x,z,brake,y0=0)=>{const c=WS,r=c.d/2,k=Math.sqrt(c.d/100),cy=y0-(c.h-r),ww=26*k+2,hw=ww/2+4,pw=72*k,pd=62*k,wz=z+c.d*0.12;
+        g.b('chrome',x-pw/2,y0-3.5,z-pd/2,pw,3.5,pd);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([u,v])=>g.sp('chrome',SPHL,x+u*(pw/2-8),y0-4.2,z+v*(pd/2-8),4.5,1.8,4.5));
+        g.cyl('chrome','y',x,y0-10,z,24*k,9);g.cyl('hinge','y',x,y0-16,z,14*k,4);g.b('chrome',x-hw-2,y0-21,z-20*k,2*hw+4,4,40*k+c.d*0.12+12*k);
+        g.b('chrome',x-hw-2,cy-2,wz-13*k,4,(y0-19)-(cy-2),26*k);g.b('chrome',x+hw-2,cy-2,wz-13*k,4,(y0-19)-(cy-2),26*k);
+        g.cyl('blue','x',x,cy,wz,r,ww);g.cyl('hub','x',x,cy,wz,r*0.62,ww+2);g.cyl('chrome','x',x,cy,wz,r*0.16,2*hw+8);g.sp('chrome',SPHL,x-hw-5,cy,wz,4,6,6);g.sp('chrome',SPHL,x+hw+5,cy,wz,4,6,6);
+        if(brake){const by=cy+r+5;g.b('chrome',x-hw,by,wz-r-4,2*hw,3,r*0.9);g.b('rubber',x-hw+2,by+3,wz-r-6,2*hw-4,5,14);g.b('chrome',x-3,by,wz-r*0.4,6,y0-21-by,6)}};
+      const wheelsUnder=(g,W,D)=>{if(!WS)return;let y0=0;if(WS.board){y0=-WS.bh;g.b('panel',-6,y0,-6,W+12,15,D+12);g.b('alu',-8,y0+15,-8,W+16,3,D+16);g.b('alu',-8,y0-1,-8,W+16,2,D+16)}
+        const ix=Math.max(60,36*Math.sqrt(WS.d/100)+30),nb=st.brk;[[ix,ix,1],[W-ix,ix,1],[ix,D-ix,0],[W-ix,D-ix,0]].forEach(([x,z,fr])=>caster(g,x,z,nb===4||(nb===2&&fr),y0))};
       const xPos=(W)=>W>450?[W*0.22,W*0.78]:[W/2];
       // Schale (offen nach +y)
       const shell=(B,W,H,D,o)=>{const g=mk(B),F=faceOps(g,W,H,D);
@@ -3262,7 +3284,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         if(o.latch)o.latch.faces.forEach(fc=>{const ps=o.latch.pos?o.latch.pos(fc):(fc[0]==='z'?xPos(W):(D>650?[D/2]:[]));ps.forEach(a=>o.latch.part==='catch'?catchL(F,fc,a,H-30,false):wing(F,fc,a,H-28))});
         if(o.hinge)g.b('hinge',0,H-12,D+so,W,12,2.5);
         if(o.foam){const fm=Math.min(o.foam,H-t-2);g.b('foam',t,t,t,W-2*t,fm,D-2*t);if(o.walls){g.b('foam',t,t,t,o.foam,H-t,D-2*t);g.b('foam',W-t-o.foam,t,t,o.foam,H-t,D-2*t);g.b('foam',t,t,t,W-2*t,H-t,o.foam);g.b('foam',t,t,D-t-o.foam,W-2*t,H-t,o.foam)}}
-        if(o.wheels)[[70,70,1],[W-70,70,1],[70,D-70,0],[W-70,D-70,0]].forEach(([x,z,br])=>caster(g,x,z,br));return g};
+        if(o.wheels)wheelsUnder(g,W,D);return g};
       // Rack-Korpus (vorn und hinten offen)
       const tube=(B,W,H,D)=>{const g=mk(B),F=faceOps(g,W,H,D);
         g.b('panel',0,0,0,W,T,D);g.b('panel',0,H-T,0,W,T,D);g.b('panel',0,0,0,T,H,D);g.b('panel',W-T,0,0,T,H,D);
@@ -3273,7 +3295,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         if(H>=150)['x0','xW'].forEach(fc=>handle(F,fc,D/2,H/2));
         const ys=H>420?[H*0.25,H*0.75]:[H/2];['x0','xW'].forEach(fc=>ys.forEach(y=>{if(st.lidF)catchL(F,fc,30,y,true);if(st.lidR)catchL(F,fc,D-30,y,true)}));
         if(st.type==='shock'){[[t+14,t+14],[W-t-14,t+14],[t+14,H-t-14],[W-t-14,H-t-14]].forEach(([x,y])=>[40,D-40].forEach(z=>g.cyl('rubber','z',x,y,z,13,36)))}
-        if(st.wheels)[[70,70,1],[W-70,70,1],[70,D-70,0],[W-70,D-70,0]].forEach(([x,z,br])=>caster(g,x,z,br));return{g,ys}};
+        wheelsUnder(g,W,D);return{g,ys}};
       if(isRack()){const Lf=st.lidF?st.lidF+t:0,Lr=st.lidR?st.lidR+t:0,bd=O.D-Lf-Lr;const {ys}=tube(M4.tr(ox,oy,oz+Lf),O.W,O.H,bd);
         const lp=fc=>ys.map(y=>O.H-y),zc=oz+O.D/2-O.H/2;
         if(lid!=='none')[[Lf,0],[Lr,1]].forEach(([L,rear])=>{if(!L)return;let B;
@@ -3281,7 +3303,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
           else B=M4.tr(rear?ox-140-O.W:ox+O.W+140,gy+21,zc);
           shell(B,O.W,L,O.H,{latch:{faces:['x0','xW'],part:'wing',pos:lp}})})}
       else{const LH=lidH(O),bh=O.H-LH,hinged=st.type!=='box';
-        shell(M4.tr(ox,oy,oz),O.W,bh,O.D,{handles:true,latch:{faces:hinged?['z0','x0','xW']:['z0','zD','x0','xW'],part:'catch'},hinge:hinged,foam:st.foam,walls:true,wheels:st.wheels});
+        shell(M4.tr(ox,oy,oz),O.W,bh,O.D,{handles:true,latch:{faces:hinged?['z0','x0','xW']:['z0','zD','x0','xW'],part:'catch'},hinge:hinged,foam:st.foam,walls:true,wheels:!!WS});
         if(lid!=='none'){const Bc=M4.mul(M4.tr(ox,oy+O.H,oz+O.D),M4.rx(Math.PI));let B=Bc;
           if(lid==='open'){if(hinged){const yS=oy+bh,zR=oz+O.D+so;B=M4.mul(M4.mul(M4.tr(0,yS,zR),M4.mul(M4.rx(1.78),M4.tr(0,-yS,-zR))),Bc)}else B=M4.tr(ox+O.W+140,gy+21,oz)}
           shell(B,O.W,LH,O.D,{latch:{faces:hinged?['zD','x0','xW']:['z0','zD','x0','xW'],part:'wing'},foam:st.foam?Math.min(st.foam,30):0})}}
@@ -3299,7 +3321,7 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       const {c,e}=eye(),P=M4.persp(0.75,cv.width/cv.height,10,cam.dist*8);P[0]=-P[0];VP=M4.mul(P,M4.look(e,c,[0,1,0]));gl.uniformMatrix4fv(loc.VP,false,VP);gl.uniform1f(loc.S,0);
       const I=inner(),O=outer(),t=st.wall+3,ox=-t,oy=-t;const oz=isRack()?-(t+st.lidF):-t;
       // Boden-Raster
-      const gy=oy-(st.wheels?100:0);for(let i=-6;i<=6;i++){box(I.W/2+i*200-1,gy-1,I.D/2-1200,2,1,2400,[0.2,0.23,0.3],1,false);box(I.W/2-1200,gy-1,I.D/2+i*200-1,2400,1,2,[0.2,0.23,0.3],1,false)}
+      const _ws=wheelSpec(),gy=oy-(_ws?_ws.total:0);for(let i=-6;i<=6;i++){box(I.W/2+i*200-1,gy-1,I.D/2-1200,2,1,2400,[0.2,0.23,0.3],1,false);box(I.W/2-1200,gy-1,I.D/2+i*200-1,2400,1,2,[0.2,0.23,0.3],1,false)}
       // Komponenten (deckend)
       st.comps.forEach(cmp=>{const sel=cmp.id===st.sel,col=hex2(cmp.color||'#7090ff').map(v=>Math.max(v,0.2)).map(v=>sel?Math.min(1,v*1.35+0.08):v),ecol=sel?[0.44,0.56,1]:[0.03,0.04,0.06];
         if(cmp.he&&isRack()){box(cmp.x,cmp.y+0.4,cmp.z,482.6,cmp.he*HE-0.8,3,col,1,true,ecol);if(!cmp.shelf){const bw=440;box(cmp.x+(482.6-bw)/2,cmp.y+0.4,cmp.z+3,bw,cmp.he*HE-0.8,Math.max(1,cmp.d-3),col.map(v=>v*0.85),1,true,ecol)}
@@ -3311,12 +3333,12 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
           drawMesh(m.bp,m.bn,m.count,M,col,1);if(sel){const s2=sz(cmp);box(cmp.x,cmp.y,cmp.z,s2.w,cmp.h,s2.d,col,0.12,true,ecol)}}
         else{const s=sz(cmp);box(cmp.x,cmp.y,cmp.z,s.w,cmp.h,s.d,col,1,true,ecol)}});
       // Rackschienen
-      if(isRack()){const rc=[0.7,0.72,0.75];[[I.sh+0.0],[I.sh+st.depth-2]].forEach(([z])=>{box((I.W-482.6)/2+0,I.sh,z-2,16,st.he*HE,2,rc,1,false);box((I.W-482.6)/2+466.6,I.sh,z-2,16,st.he*HE,2,rc,1,false)});
+      if(isRack()){const rc=[0.7,0.72,0.75];[[I.sh+0.0],[I.sh+st.depth-2]].forEach(([z])=>{box((I.W-482.6)/2+0,I.sh+5,z-2,16,st.he*HE,2,rc,1,false);box((I.W-482.6)/2+466.6,I.sh+5,z-2,16,st.he*HE,2,rc,1,false)});
         if(st.type==='shock'){gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);box(I.sh-8,I.sh-8,I.sh-8,I.W-2*I.sh+16,I.H-2*I.sh+16,I.D-2*I.sh+16,[0.4,0.45,0.55],0.12);gl.depthMask(true);gl.disable(gl.BLEND)}}
       // Fächer (Truhe)
       if(st.type==='trunk'&&st.fach>1)for(let i=1;i<st.fach;i++)box(I.W*i/st.fach-4,0,0,8,I.H*0.9,I.D,[0.55,0.45,0.32],1);
       // Gehäuse (realistisch / Röntgen)
-      const key=JSON.stringify([st.type,st.he,st.depth,st.iw,st.ih,st.id,st.wall,st.foam,st.lidF,st.lidR,st.wheels,st.lid]);if(key!==hwKey){buildHW();hwKey=key}
+      const key=JSON.stringify([st.type,st.he,st.depth,st.iw,st.ih,st.id,st.wall,st.foam,st.lidF,st.lidR,st.lid,st.wh==='none'?0:wheelSpec().d,st.brk,st.wmount]);if(key!==hwKey){buildHW();hwKey=key}
       gl.uniform3fv(loc.E,e);const xr=st.xr==='xray',blendK=xr?{panel:0.2,foam:0.3}:{};
       Object.entries(hw).forEach(([k,m])=>{if(blendK[k])return;gl.uniform1f(loc.S,MAT[k][1]);drawMesh(m.P,m.N,m.count,M4.id(),MAT[k][0],1)});
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(loc.S,0);
@@ -3406,20 +3428,29 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
         if(c.he&&isRack()){if(c.slot+c.he-1>st.he)issues.push(`${c.name}: belegt HE ${c.slot}–${c.slot+c.he-1}, Case hat nur ${st.he} HE`);if(c.d>st.depth)issues.push(`${c.name}: ${c.d} mm tief, Einbautiefe nur ${st.depth} mm`);if(c.d>st.depth-50&&c.d<=st.depth)issues.push(`${c.name}: weniger als 50 mm Platz für Stecker hinten`)}
         else{if(b.x1>I.W-f+0.5||b.z1>I.D-f+0.5||b.x0<f-0.5||b.z0<f-0.5)issues.push(`${c.name}: passt in der Grundfläche nicht (${nf(sz(c).w)}×${nf(sz(c).d)} mm)`);if(b.y1>I.H-f+0.5)issues.push(`${c.name}: ragt ${nf(b.y1-(I.H-f))} mm über die Innenhöhe`)}});
       for(let i=0;i<st.comps.length;i++)for(let j=i+1;j<st.comps.length;j++){const a=fullBox(st.comps[i]),b=fullBox(st.comps[j]);if(a.x0<b.x1-1&&a.x1>b.x0+1&&a.y0<b.y1-1&&a.y1>b.y0+1&&a.z0<b.z1-1&&a.z1>b.z0+1)issues.push(`${st.comps[i].name} überschneidet sich mit ${st.comps[j].name}`)}
-      const panels=2*(O.W*O.H+O.W*O.D+O.H*O.D)/1e6,caseKg=panels*(st.wall===7?4.6:st.wall===12?7.6:6.1)*1.25+(st.wheels?3.2:0)+(isRack()?2.5:0)+(st.type==='shock'?6:0),compKg=st.comps.reduce((a,c)=>a+(+c.kg||0),0),tot=caseKg+compKg;
+      const WS=wheelSpec(),XD=extDims(),bk=baseKg(),caseKg=bk.caseKg+(WS?WS.kg:0),compKg=bk.compKg,tot=caseKg+compKg;
+      if(WS&&!WS.ok)issues.push(`Rollen ${WS.d} mm zu schwach: je ${WS.load} kg, benötigt ≥ ${Math.ceil(WS.need)} kg pro Rolle`);
+      if(!WS&&tot>50)issues.push(`${nf(tot,0)} kg – Rollen empfohlen (Einstellung „automatisch“)`);
+      const pi=$('#presetInfo',root),pm=CASE_MODELS.find(x=>x[0]===st.preset);if(pi){if(pm){const d=pm[3],O2=outer(),wsx=wheelSpec();const X=extDims();pi.innerHTML=(d.ext?`Herstellerangabe außen: ${d.ext.join(' × ')} mm${d.extW?' (H mit Rollen)':''} · hier: ${nf(X.W)} × ${nf(d.extW?X.H:X.Hc)} × ${nf(X.D)} mm`:'Außenmaße vom Hersteller nicht angegeben – Deckeltiefe geschätzt')+(d.src?` · Quelle: ${esc(d.src)}`:'')+' · Richtwerte, vor dem Kauf prüfen'}else pi.innerHTML=isRack()?'19″-Rack: Breite fest (482,6 mm Frontplatte), Höhe in HE, Einbautiefe frei':'Freie Innenmaße'}
+      const hint=$('#whHint',root);if(hint)hint.innerHTML=WS?`${WS.auto?'Gewählt: <b>'+WS.d+' mm</b> · ':''}Traglast je Rolle ${WS.load} kg, benötigt ≥ ${Math.ceil(WS.need)} kg (3 von 4 Rollen tragen, +25 % Reserve) · Bauhöhe ${WS.total} mm${WS.board?' inkl. Rollbrett':''}`:'';
       const usedHE=st.comps.filter(c=>c.he&&isRack()).reduce((a,c)=>a+c.he,0);
-      $('#stats',root).innerHTML=`<div class="stat hl"><div class="k">Außenmaß B × H × T</div><div class="v" style="font-size:20px">${nf(O.W)} × ${nf(O.H+(st.wheels?100:0))} × ${nf(O.D)}<small>mm</small></div><div class="d">innen ${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</div></div>
+      $('#stats',root).innerHTML=`<div class="stat hl"><div class="k">Außenmaß B × H × T</div><div class="v" style="font-size:20px">${nf(XD.W)} × ${nf(XD.H)} × ${nf(XD.D)}<small>mm</small></div><div class="d">inkl. Kugelecken${WS?' und Rollen':''} · innen ${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</div></div>
         <div class="stat"><div class="k">Gewicht (geschätzt)</div><div class="v" style="font-size:20px">${nf(tot,1)}<small>kg</small></div><div class="d">Case ≈ ${nf(caseKg,1)} kg + Inhalt ${nf(compKg,1)} kg</div></div>
         <div class="stat"><div class="k">${isRack()?'Höheneinheiten':'Volumen'}</div><div class="v" style="font-size:20px">${isRack()?`${usedHE} / ${st.he}`:nf(I.W*I.H*I.D/1e6,1)}<small>${isRack()?'HE':'l'}</small></div><div class="d">${isRack()?`${st.he-usedHE} HE frei`:`außen ${nf(O.W*O.H*O.D/1e6,1)} l`}</div></div>
-        <div class="stat"><div class="k">Tragen</div><div class="v" style="font-size:20px;color:${tot>50?'var(--bad)':tot>25?'var(--warn)':'var(--ok)'}">${tot<=25?'1 Person':tot<=50?'2 Personen':'Rollen/Hubwagen'}</div><div class="d">${O.W<=800&&O.D<=1200?`Europalette: ${Math.floor(1200/O.D)*Math.floor(800/O.W)||Math.floor(1200/O.W)*Math.floor(800/O.D)} pro Lage`:'größer als Europalette'}</div></div>`;
+        <div class="stat"><div class="k">Tragen</div><div class="v" style="font-size:20px;color:${WS?(WS.ok?'var(--ok)':'var(--bad)'):tot>50?'var(--bad)':tot>25?'var(--warn)':'var(--ok)'}">${WS?`Rollen ${WS.d} mm`:tot<=25?'1 Person':tot<=50?'2 Personen':'Rollen/Hubwagen'}</div><div class="d">${XD.W<=800&&XD.D<=1200||XD.D<=800&&XD.W<=1200?`Europalette: ${Math.max(Math.floor(1200/XD.D)*Math.floor(800/XD.W),Math.floor(1200/XD.W)*Math.floor(800/XD.D))} pro Lage`:'größer als Europalette'}</div></div>`;
       $('#issues',root).innerHTML=issues.length?issues.map(i=>`<span class="pill warn" style="margin:0 6px 6px 0">${esc(i)}</span>`).join(''):(st.comps.length?'<span class="pill ok">Alles passt</span>':'');dirty=true}
     const save=()=>store.set('case',{...st,comps:st.comps.map(c=>({...c}))});
     // ---------- Einstellungen ----------
-    const syncType=()=>{$$('.f-rack',root).forEach(e=>e.style.display=isRack()?'':'none');$$('.f-box',root).forEach(e=>e.style.display=isRack()?'none':'');$$('.f-trunk',root).forEach(e=>e.style.display=st.type==='trunk'?'':'none')};
+    const syncType=()=>{$$('.f-rack',root).forEach(e=>e.style.display=isRack()?'':'none');$$('.f-box',root).forEach(e=>e.style.display=isRack()?'none':'');$$('.f-trunk',root).forEach(e=>e.style.display=st.type==='trunk'?'':'none');$$('.f-wh',root).forEach(e=>e.style.display=st.wh!=='none'?'':'none')};
     root.addEventListener('input',e=>{const t=e.target;if(t.closest('#comps')||t.closest('#files')||/^n[A-Z]/.test(t.id))return;if(t.id==='libq'){st.q=t.value;renderLib();return}
-      const prevType=st.type;st.name=$('#cname',root).value;st.type=$('#ctype',root).value;['he','depth','iw','ih','id','foam','lidF','lidR','fach'].forEach(k=>st[k]=Math.max(0,parseFloat($('#'+k,root).value)||0));st.wall=parseFloat($('#wall',root).value)||9.5;
-      st.wheels=$('#wheels',root).checked;st.labels=$('#labels',root).checked;const prevLid=st.lid;st.lid=$('#lid',root).value;st.xr=$('#xr',root).value;if(prevLid!==st.lid)fitCam();dirty=true;
-      if(prevType!==st.type){const p=CASE_PRESETS[st.type];Object.assign(st,p);['he','depth','iw','ih','id'].forEach(k=>$('#'+k,root).value=st[k]);st.comps.forEach(c=>{const L=lib().find(x=>x.id===c.libId);c.he=isRack()&&L&&L.he?L.he:0;c.y=9999});fitCam()}
+      const DIMS=['ctype','he','depth','iw','ih','id','wall','lidF','lidR','lidBox','fach'];let fromPreset=false;
+      if(t.id==='preset'){st.preset=t.value;const m=CASE_MODELS.find(x=>x[0]===t.value);if(m){const d=m[3],set=(k,v)=>{const el=$('#'+k,root);if(el&&v!==undefined){el.value=v;if(el.tagName==='SELECT')gsSync(el)}};
+          set('ctype',d.type);['he','depth','lidF','lidR','iw','ih','id','fach','lidBox'].forEach(k=>set(k,d[k]!==undefined?d[k]:(k==='lidBox'?0:undefined)));set('wall',d.wall);set('wh',d.wh||'none');if(!st.name||st.name==='Neues Case'||CASE_MODELS.some(x=>x[1]+' '+x[2]===st.name))$('#cname',root).value=m[1]+' '+m[2];fromPreset=true}}
+      else if(DIMS.includes(t.id)&&st.preset){st.preset='';const ps=$('#preset',root);ps.value='';gsSync(ps)}
+      const prevType=st.type;st.name=$('#cname',root).value;st.type=$('#ctype',root).value;['he','depth','iw','ih','id','foam','lidF','lidR','fach','lidBox'].forEach(k=>st[k]=Math.max(0,parseFloat($('#'+k,root).value)||0));st.wall=parseFloat($('#wall',root).value)||9.5;
+      st.wh=$('#wh',root).value;st.brk=+$('#brk',root).value;st.wmount=$('#wmount',root).value;st.wheels=st.wh!=='none';st.labels=$('#labels',root).checked;const prevLid=st.lid;st.lid=$('#lid',root).value;st.xr=$('#xr',root).value;if(prevLid!==st.lid)fitCam();dirty=true;
+      if(prevType!==st.type&&!fromPreset){const p=CASE_PRESETS[st.type];Object.assign(st,p);['he','depth','iw','ih','id'].forEach(k=>$('#'+k,root).value=st[k]);st.comps.forEach(c=>{const L=lib().find(x=>x.id===c.libId);c.he=isRack()&&L&&L.he?L.he:0;c.y=9999});fitCam()}
+      if(fromPreset){if(prevType!==st.type)st.comps.forEach(c=>{const L=lib().find(x=>x.id===c.libId);c.he=isRack()&&L&&L.he?L.he:0;c.y=9999});fitCam()}
       syncType();relayout();save();renderList();calc()});
     root.addEventListener('change',e=>{if(e.target.name==='cbcat'){st.cat=e.target.value;renderLib()}});
     $('#auto',root).onclick=()=>{const I=inner(),f=fo();let x=f,z=f,row=0;st.comps.filter(c=>!(c.he&&isRack())).sort((a,b)=>b.w*b.d-a.w*a.d).forEach(c=>{let s=sz(c);if(s.w>s.d&&I.W<I.D||s.w<s.d&&I.W>I.D){c.rot=c.rot?0:1;s=sz(c)}
@@ -3435,9 +3466,9 @@ app({id:'cases',title:'Case-Builder',sub:'Flightcases planen: Rack-, Transport-,
       const I=inner(),O=outer(),td='style="padding:4px 7px;border-bottom:1px solid #ddd"';
       $('#printArea').innerHTML=`<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10.5pt;width:180mm"><h1 style="font-size:19pt;margin:0 0 4px">${esc(st.name)}</h1><div style="color:#666;margin-bottom:10px">${CASE_TYPES.find(t=>t[0]===st.type)[1]} · ${new Date().toLocaleDateString('de-DE')} · AV Toolbox Case-Builder</div>
         <img src="${img}" style="width:100%;border-radius:6px;margin-bottom:10px">
-        <table style="width:100%;border-collapse:collapse;margin-bottom:10px"><tr><td ${td}>Innenmaß B × H × T</td><td ${td}><b>${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</b></td></tr><tr><td ${td}>Außenmaß (ca.)</td><td ${td}><b>${nf(O.W)} × ${nf(O.H)} × ${nf(O.D)} mm</b></td></tr>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:10px"><tr><td ${td}>Innenmaß B × H × T</td><td ${td}><b>${nf(I.W)} × ${nf(I.H)} × ${nf(I.D)} mm</b></td></tr><tr><td ${td}>Außenmaß (ca., inkl. Kugelecken/Rollen)</td><td ${td}><b>${(()=>{const X=extDims();return `${nf(X.W)} × ${nf(X.H)} × ${nf(X.D)}`})()} mm</b></td></tr>
           ${isRack()?`<tr><td ${td}>Rack</td><td ${td}><b>${st.he} HE, Einbautiefe ${st.depth} mm, Deckel vorne ${st.lidF} / hinten ${st.lidR} mm${st.type==='shock'?', Shock-Mount':''}</b></td></tr>`:`<tr><td ${td}>Schaumstoff</td><td ${td}><b>${st.foam} mm${st.type==='trunk'?`, ${st.fach} Fächer`:''}</b></td></tr>`}
-          <tr><td ${td}>Material</td><td ${td}><b>${st.wall} mm Multiplex, Alu-Winkel- und Schließprofile, Kugelecken, Butterfly-Verschlüsse, Schalengriffe${st.wheels?', 4 Lenkrollen 100 mm (2 gebremst)':''}</b></td></tr></table>
+          <tr><td ${td}>Material</td><td ${td}><b>${st.wall} mm Multiplex, Alu-Winkel- und Schließprofile, Kugelecken, Butterfly-Verschlüsse, Schalengriffe${(()=>{const w=wheelSpec();return w?`, 4 Lenkrollen ${w.d} mm (Traglast je ${w.load} kg${st.brk?`, ${st.brk} gebremst`:''})${w.board?' auf Rollbrett':''}`:''})()}</b></td></tr></table>
         <table style="width:100%;border-collapse:collapse;font-size:9.5pt"><tr style="background:#f2f2f2"><th ${td}>#</th><th ${td}>Gerät</th><th ${td}>B×H×T mm</th><th ${td}>Platz</th><th ${td}>kg</th></tr>${st.comps.map((c,i)=>`<tr><td ${td}>${i+1}</td><td ${td}>${esc(c.name)}</td><td ${td}>${c.he&&isRack()?`${c.he} HE × ${c.d}`:`${nf(c.w)}×${nf(c.h)}×${nf(c.d)}`}</td><td ${td}>${c.he&&isRack()?'HE '+c.slot:'frei'}</td><td ${td}>${nfa(c.kg,1)}</td></tr>`).join('')}</table>
         <p style="color:#777;font-size:8.5pt;margin-top:10px">Gerätemaße sind Richtwerte – vor dem Bau mit den Datenblättern und am Gerät prüfen (Stecker, Kabelradien, Lüftung).</p></div>`;
       let ps=$('#printPage');if(!ps){ps=document.createElement('style');ps.id='printPage';document.head.appendChild(ps)}ps.textContent='@media print{@page{size:A4;margin:12mm}}';setTimeout(()=>window.print(),150)};
@@ -3518,7 +3549,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v2.7 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v2.8 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
