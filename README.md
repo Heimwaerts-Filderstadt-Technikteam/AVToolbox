@@ -1,6 +1,6 @@
 # AV Toolbox
 
-Dashboard mit 19 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
+Dashboard mit 20 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **einer Datei** (`index.html`), ohne Abhängigkeiten, offline nutzbar. Alle Berechnungen laufen lokal im Browser.
 
 | Werkzeug | Funktion |
 |---|---|
@@ -23,6 +23,7 @@ Dashboard mit 19 AV-, Broadcast- und Streaming-Werkzeugen – komplett in **eine
 | Blenden- & Belichtungsrechner | f-Stop ↔ T-Stop, Blendenreihen, Blendenabstand, Lichtwert (EV), ND-Filter, Shutter Angle ↔ Verschlusszeit, Telekonverter/Speed Booster |
 | AV-Maße-Umrechner | mm ↔ Pixel ↔ Zoll (DPI/PPI), Bildschirm-/Leinwandgrößen, PPI, LED-Wand (Pitch, Kabinette, Leistung, Ports), Höheneinheiten, Seitenverhältnis |
 | Rack- & Case-Planer | Mehrere Racks/Cases pro Projekt (Tabs), 2D-Front-/Rückansicht mit Kategorie-Farben (Drag & Drop, Einbau vorne/hinten, 19″/10″) neben realistischer 3D- und Röntgen-Ansicht; Leistung, Wärme (BTU/h), Steckdosenleisten mit „Strom zuweisen“, Prüfungen (Tiefe vorne+hinten, kopflastig, >15 kg oben, Lüftung, Dauerlast, fehlende Daten), Verkabelungsliste über Racks hinweg, 46 Hersteller-/Standard-Vorlagen, Rollen-Auslegung, STL/OBJ-Modelle, Stückliste, Datenblatt |
+| Schallpegel-Logger | Messmikrofon (oder Gerätemikrofon) und Pultsignal übers Audio-Interface: LAF/LAS, LAeq 1/5/15/60 min und gleitend, LAFmax, LCpeak, LCeq−LAeq; A-/C-Bewertung nach DIN EN 61672-1; Grenzwerte DIN 15905-5, V-NISSG, WHO, Spielraum-Prognose; Kalibrierung (Kalibrator/Referenzgerät/manuell), Messort-Korrektur, Mikrofon-Korrekturdatei; Spektrum Oktave bis 1/24 mit Z/A/C, Peak-Hold, Spektrogramm, Pult-Vergleich/Differenz, auffällige Frequenzen; Verlauf mit Markern, Messprotokoll (PDF-Druck), CSV, gespeicherte Messungen (nur über HTTPS/localhost) |
 
 Die aktuelle Version steht oben rechts in der App.
 

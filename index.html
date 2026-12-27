@@ -6,7 +6,7 @@
 <title>AV Toolbox</title>
 <meta name="description" content="AV-, Broadcast- und Streaming-Werkzeuge in einem Dashboard.">
 <meta name="theme-color" content="#0a0c11">
-<meta name="version" content="3.0">
+<meta name="version" content="3.1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d8cff'/%3E%3Cstop offset='1' stop-color='%23b07bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 40V24l14 8-14 8zm18-16h10v16H36z' fill='white'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -266,8 +266,9 @@ select.gsel-native{display:none!important}
   body *{visibility:hidden}
   body::before,body::after{display:none}
   #printArea,#printArea *{visibility:visible}
-  #printArea{display:block;position:absolute;left:0;top:0}
-  .topbar{display:none}
+  #printArea{display:block;position:static}
+  .topbar,body>header,#app,#toast{display:none!important}
+  html,body{background:#fff!important;height:auto!important}
 }
 
 /* Clock */
@@ -318,7 +319,7 @@ select.gsel-native{display:none!important}
     </a>
     <div class="crumb" id="crumb"></div>
     <div class="spacer"></div>
-    <span class="ver-badge" title="Version der AV Toolbox">v3.0</span>
+    <span class="ver-badge" title="Version der AV Toolbox">v3.1</span>
     <div class="top-clock" id="topClock">--:--:--</div>
     <button class="icon-btn" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Theme umschalten"></button>
   </div>
@@ -3633,6 +3634,340 @@ app({id:'cases',title:'Rack- & Case-Planer',sub:'Racks und Flightcases planen: F
   }});
 
 /* ====================================================================
+   Schallpegel-Logger & Spektrum (Messmikrofon + Pultsignal)
+   ==================================================================== */
+ICON.spl=I('<path d="M2 12h2.5l2-6 3 12 3-9 2 5H17"/><path d="M19.5 8.5a5 5 0 0 1 0 7M21.8 6a8.5 8.5 0 0 1 0 12"/>');
+// Audio-Worklet: A-/C-Bewertung (bilineare Transformation der Analogfilter nach DIN EN 61672-1), Zeitbewertung F/S, Peak
+const SPL_WORKLET=`class AvtbSpl extends AudioWorkletProcessor{
+constructor(){super();this.A=null;this.F=0;this.S=0;this.reset();this.port.onmessage=e=>{const d=e.data;if(d.filters){const mk=a=>a.map(s=>({b0:s[0],b1:s[1],a1:s[2],x1:0,y1:0}));this.A=mk(d.filters.A);this.C=mk(d.filters.C);this.kF=1-Math.exp(-1/(sampleRate*0.125));this.kS=1-Math.exp(-1/sampleRate);this.blk=Math.round(sampleRate/10)}}}
+reset(){this.n=0;this.sz=0;this.sa=0;this.sc=0;this.pz=0;this.pc=0;this.fm=0;this.sm=0;this.ks=0;this.kp=0;this.hk=false}
+run(f,x){for(let i=0;i<f.length;i++){const s=f[i];const y=s.b0*x+s.b1*s.x1-s.a1*s.y1;s.x1=x;s.y1=y;x=y}return x}
+process(inputs){if(!this.A)return true;const m=inputs[0]&&inputs[0][0],k=inputs[1]&&inputs[1][0];const N=m?m.length:(k?k.length:128);
+for(let i=0;i<N;i++){const x=m?m[i]:0;const a=this.run(this.A,x),c=this.run(this.C,x),a2=a*a;this.sz+=x*x;this.sa+=a2;this.sc+=c*c;
+const ax=x<0?-x:x,ac=c<0?-c:c;if(ax>this.pz)this.pz=ax;if(ac>this.pc)this.pc=ac;this.F+=(a2-this.F)*this.kF;this.S+=(a2-this.S)*this.kS;if(this.F>this.fm)this.fm=this.F;if(this.S>this.sm)this.sm=this.S;
+if(k){const y=k[i];this.ks+=y*y;const ay=y<0?-y:y;if(ay>this.kp)this.kp=ay}}
+if(k)this.hk=true;this.n+=N;if(this.n>=this.blk){const n=this.n;this.port.postMessage({n,z:this.sz/n,a:this.sa/n,c:this.sc/n,pz:this.pz,pc:this.pc,fm:this.fm,sm:this.sm,f:this.F,s:this.S,k:this.hk?this.ks/n:null,kp:this.hk?this.kp:null});this.reset()}return true}}
+registerProcessor('avtb-spl',AvtbSpl);`;
+function splFilters(fs){const w=f=>2*Math.PI*f,K=2*fs,hp=a=>[K/(K+a),-K/(K+a),(a-K)/(K+a)],lp=a=>[1/(K+a),1/(K+a),(a-K)/(K+a)];
+  const f1=20.598997,f2=107.65265,f3=737.86223,f4=12194.217;
+  const A=[hp(w(f1)),hp(w(f1)),hp(w(f2)),hp(w(f3)),lp(w(f4)),lp(w(f4))],C=[hp(w(f1)),hp(w(f1)),lp(w(f4)),lp(w(f4))];
+  const resp=(S,f)=>{const c=Math.cos(2*Math.PI*f/fs),sn=-Math.sin(2*Math.PI*f/fs);let re=1,im=0;S.forEach(([b0,b1,a1])=>{const nr=b0+b1*c,ni=b1*sn,dr=1+a1*c,di=a1*sn,den=dr*dr+di*di,qr=(nr*dr+ni*di)/den,qi=(ni*dr-nr*di)/den,r=re*qr-im*qi;im=re*qi+im*qr;re=r});return Math.hypot(re,im)};
+  const nA=resp(A,1000),nC=resp(C,1000);A[0]=[A[0][0]/nA,A[0][1]/nA,A[0][2]];C[0]=[C[0][0]/nC,C[0][1]/nC,C[0][2]];return{A,C,resp}}
+const splWA=f=>{const q=f*f;return 20*Math.log10(12194**2*q*q/((q+20.6**2)*Math.sqrt((q+107.7**2)*(q+737.9**2))*(q+12194**2)))+2.0};
+const splWC=f=>{const q=f*f;return 20*Math.log10(12194**2*q/((q+20.6**2)*(q+12194**2)))+0.06};
+const SPL_TERZ=['20','25','31,5','40','50','63','80','100','125','160','200','250','315','400','500','630','800','1k','1,25k','1,6k','2k','2,5k','3,15k','4k','5k','6,3k','8k','10k','12,5k','16k','20k'];
+const SPL_LIMITS=[['din','DIN 15905-5 (Deutschland)',{win:30,laeq:99,lcpeak:135,lafmax:0}],['ch93','V-NISSG Schweiz · bis 93 dB(A)',{win:60,laeq:93,lcpeak:0,lafmax:125}],['ch96','V-NISSG Schweiz · bis 96 dB(A)',{win:60,laeq:96,lcpeak:0,lafmax:125}],
+  ['ch100','V-NISSG Schweiz · bis 100 dB(A)',{win:60,laeq:100,lcpeak:0,lafmax:125}],['who','WHO Safe Listening · 100 dB(A) / 15 min',{win:15,laeq:100,lcpeak:0,lafmax:0}],['own','Eigene Werte',null]];
+const SPL_DB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const r=indexedDB.open('avtb-spl',1);r.onupgradeneeded=()=>r.result.createObjectStore('sessions',{keyPath:'id'});r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error)})},
+  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('sessions',mode),st=t.objectStore('sessions');let out;const r=fn(st);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})},
+  put(o){return this.tx('readwrite',s=>s.put(o))},get(id){return this.tx('readonly',s=>s.get(id))},del(id){return this.tx('readwrite',s=>s.delete(id))},
+  async list(){const d=await this.open();return new Promise((res,rej)=>{const out=[],r=d.transaction('sessions').objectStore('sessions').openCursor();r.onsuccess=()=>{const c=r.result;if(c){const v=c.value;out.push({id:v.id,name:(v.meta&&v.meta.event)||'Messung',start:v.start,n:(v.rec||[]).length});c.continue()}else res(out.sort((a,b)=>b.start-a.start))};r.onerror=()=>rej(r.error)})}};
+
+app({id:'spl',title:'Schallpegel-Logger',sub:'Lautstärke messen und protokollieren: Messmikrofon oder Gerätemikrofon plus Pultsignal übers Interface, LAeq/LAF/LCpeak nach DIN 15905-5 und V-NISSG, Terzspektrum, Verlauf und Messprotokoll.',cat:'signal',hue:150,icon:'spl',
+  src:['DIN 15905-5, V-NISSG, DIN EN 61672-1 (A/C-Bewertung)','https://www.bag.admin.ch/de/schall-anforderungen-v-nissg'],
+  render(root){
+    const def={mic:'',micCh:1,conOn:false,con:'',conCh:2,limit:'din',win:30,laeq:99,lcpeak:135,lafmax:0,warn:3,res:3,wt:'Z',avg:'slow',smode:'spec',ovl:'off',range:'30',showCon:true,calm:'cal',calRef:94,refVal:95,
+      meta:{event:'',place:'',pos:'',device:'',op:'',corr:0}};
+    const st=Object.assign(def,store.get('spl',{}));st.meta=Object.assign({...def.meta},st.meta||{});
+    const save=()=>store.set('spl',st),cals=store.get('splCal',{});
+    const db=x=>10*Math.log10(Math.max(x,1e-20)),fmt=(v,d=1)=>v==null||!isFinite(v)?'–':nf(v,d);
+    const tstr=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),dstr=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+    root.innerHTML=`<style>
+      .sp-wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:1100px){.sp-wrap{grid-template-columns:1fr}}
+      .sp-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+      .sp-top .grow{flex:1}
+      .sp-hero{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-bottom:12px}@media(max-width:760px){.sp-hero{grid-template-columns:1fr}}
+      .sp-big{font:800 64px/1 Inter,Arial;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.sp-big small{font-size:20px;font-weight:600;color:var(--muted);margin-left:6px}
+      .sp-box{border:1px solid var(--border);border-radius:16px;padding:16px 18px;background:var(--panel)}
+      .sp-box .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+      .sp-box .d{color:var(--muted);font-size:13px;margin-top:6px}
+      .sp-box.ok .sp-big{color:var(--ok)}.sp-box.warn .sp-big{color:var(--warn)}.sp-box.bad .sp-big{color:var(--bad)}.sp-box.bad{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+      .sp-bar{position:relative;height:22px;border-radius:8px;background:var(--input);overflow:hidden;margin-top:12px;border:1px solid var(--border)}
+      .sp-bar>div{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22c55e 0%,#22c55e 62%,#facc15 78%,#ef4444 92%);transition:width .08s}
+      .sp-bar>i{position:absolute;top:0;bottom:0;width:3px;background:#fff}.sp-bar>span{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--bad)}
+      .sp-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+      .sp-tiles .stat .v{font-size:24px}
+      .sp-cv{width:100%;display:block;border-radius:14px;border:1px solid var(--border);background:#07090e}
+      #meters:fullscreen{background:var(--bg);padding:3vw;overflow:auto}#meters:fullscreen .sp-big{font-size:min(16vw,190px)}#meters:fullscreen .sp-tiles .stat .v{font-size:40px}
+      .sp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;min-height:24px}
+      .sp-mk{font-size:12.5px;display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+    </style>
+    <div class="card mb sp-top">
+      <button class="btn primary" id="go">${ICON.play} Messung starten</button><span class="pill mute" id="stat">gestoppt</span>
+      <span class="grow"></span>
+      <input type="text" id="mkT" placeholder="Marker, z. B. „Band 2 Beginn“" style="max-width:260px">
+      <button class="btn" id="mk">${ICON.plus} Marker</button><button class="btn" id="fs">${ICON.max} Vollbild-Anzeige</button>
+    </div>
+    <div class="sp-wrap"><div>
+      <div class="card mb"><h2>Eingänge</h2><p class="sub">Messmikrofon über Interface (z. B. Kanal 1) – zur Not das Gerätemikrofon – und optional das Pultsignal (z. B. Kanal 2 oder eigenes Gerät)</p>
+        <button class="btn sm mb" id="perm">Audiogeräte freigeben / aktualisieren</button>
+        <div class="field"><label>Messmikrofon</label><select id="mic"></select></div>
+        <div class="field"><label>Kanal</label><select id="micCh">${opts([1,2,3,4,5,6,7,8].map(i=>[i,'Kanal '+i]),st.micCh)}</select></div>
+        <label class="check"><input type="checkbox" id="conOn" ${st.conOn?'checked':''}> Pultsignal mitmessen (dBFS, Spektrum-Vergleich)</label>
+        <div class="grid g2 sp-con"><div class="field"><label>Gerät</label><select id="con"></select></div><div class="field"><label>Kanal</label><select id="conCh">${opts([1,2,3,4,5,6,7,8].map(i=>[i,'Kanal '+i]),st.conCh)}</select></div></div>
+        <p class="hint" id="devInfo">Für das Mikrofon werden Echo-/Rauschunterdrückung und automatische Verstärkung abgeschaltet. Läuft nur über HTTPS oder localhost.</p></div>
+      <div class="card mb"><h2>Kalibrierung</h2><p class="sub" id="calV"></p>
+        <div class="field">${seg('calm',[['cal','Kalibrator'],['ref','Referenzgerät'],['man','Manuell']],st.calm,true)}</div>
+        <div class="cm cm-cal"><div class="grid g2"><div class="field"><label>Kalibrator (1 kHz)</label><select id="calRef">${opts([[94,'94 dB'],[104,'104 dB'],[114,'114 dB']],st.calRef)}</select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="calGo">3 s messen</button></div></div>
+          <p class="hint">Kalibrator auf das Messmikrofon stecken, einschalten, dann „3 s messen“.</p></div>
+        <div class="cm cm-ref"><div class="grid g2"><div class="field"><label>Anzeige Referenz dB(A)</label><input type="number" id="refVal" step="0.1" value="${st.refVal}"></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="refGo">5 s abgleichen</button></div></div>
+          <p class="hint">Rosa Rauschen gleichmäßig abspielen, Referenz-Messgerät (LAeq) direkt neben das Mikrofon, Wert eintragen und abgleichen.</p></div>
+        <div class="cm cm-man"><div class="field"><label>0 dBFS RMS entspricht (dB SPL)</label><input type="number" id="calMan" step="0.1"></div></div>
+        <div class="divider"></div>
+        <div class="field"><label>Korrektur Messort → lautester Publikumsplatz (dB)</label><input type="number" id="corr" step="0.1" value="${st.meta.corr||0}"></div>
+        <p class="hint">Nach DIN 15905-5 an einem Ersatzmessort messen und den mit rosa Rauschen ermittelten Unterschied hier eintragen – er wird auf alle Mikrofon-Pegel addiert.</p>
+        <div class="field"><label>Frequenzgang-Korrektur Mikrofon (.txt/.frd, optional)</label><label class="btn sm" style="cursor:pointer">${ICON.plus} Kalibrierdatei laden<input type="file" id="micCorr" accept=".txt,.frd,.cal" hidden></label> <span class="muted" id="mcInfo"></span></div></div>
+      <div class="card mb"><h2>Grenzwerte</h2>
+        <div class="field"><label>Vorgabe</label><select id="limit">${opts(SPL_LIMITS.map(l=>[l[0],l[1]]),st.limit)}</select></div>
+        <div class="grid g2"><div class="field"><label>Mittelungszeit LAeq (min)</label><input type="number" id="win" min="1" max="240" value="${st.win}"></div><div class="field"><label>Grenzwert LAeq dB(A)</label><input type="number" id="laeq" step="0.5" value="${st.laeq}"></div>
+          <div class="field"><label>LCpeak dB(C) (0 = aus)</label><input type="number" id="lcpeak" step="0.5" value="${st.lcpeak}"></div><div class="field"><label>LAFmax dB(A) (0 = aus)</label><input type="number" id="lafmax" step="0.5" value="${st.lafmax}"></div>
+          <div class="field"><label>Vorwarnung (dB darunter)</label><input type="number" id="warn" min="0" step="0.5" value="${st.warn}"></div></div>
+        <p class="hint" id="limHint"></p></div>
+    </div><div>
+      <div id="meters">
+        <div class="sp-hero"><div class="sp-box" id="hero"><div class="k" id="hK"></div><div class="sp-big" id="hV">–<small>dB(A)</small></div><div class="d" id="hD"></div></div>
+          <div class="sp-box"><div class="k">LAF · momentan (Fast, 125 ms)</div><div class="sp-big" id="fV">–<small>dB(A)</small></div><div class="sp-bar"><div id="bar"></div><i id="barPk"></i><span id="barLim"></span></div><div class="sp-scale">${[40,50,60,70,80,90,100,110,120,130].map(v=>`<span>${v}</span>`).join('')}</div></div></div>
+        <div class="grid g4 sp-tiles mb" id="tiles"></div>
+      </div>
+      <div class="card mb"><div class="card-title"><h2>Frequenzspektrum</h2><div class="btns"><button class="btn sm" id="pkR">Peak-Hold zurücksetzen</button><button class="btn sm" id="spPng">${ICON.dl} PNG</button></div></div>
+        <div class="grid g3"><div class="field"><label>Auflösung</label>${seg('res',[[1,'Oktave'],[3,'Terz'],[6,'1/6'],[12,'1/12'],[24,'1/24']],st.res,true)}</div><div class="field"><label>Bewertung</label>${seg('wt',['Z','A','C'],st.wt,true)}</div><div class="field"><label>Mittelung</label>${seg('avg',[['fast','Fast'],['slow','Slow'],['10s','10 s'],['inf','Unendlich']],st.avg,true)}</div></div>
+        <div class="grid g2"><div class="field"><label>Darstellung</label>${seg('smode',[['spec','Spektrum'],['sgram','Spektrogramm']],st.smode,true)}</div><div class="field"><label>Pultsignal</label><select id="ovl">${opts([['off','nicht anzeigen'],['on','überlagert (pegelangeglichen)'],['diff','Differenz Raum − Pult']],st.ovl)}</select></div></div>
+        <canvas class="sp-cv" id="spec" style="aspect-ratio:16/7"></canvas>
+        <div class="sp-chips" id="peaks"></div></div>
+      <div class="card mb"><div class="card-title"><h2>Verlauf</h2><div class="btns">${seg('range',[['5','5 min'],['30','30 min'],['120','2 h'],['all','Alles']],st.range)}</div></div>
+        <canvas class="sp-cv" id="gr" style="aspect-ratio:16/6"></canvas>
+        <div class="row mt" style="gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)"><span><i style="display:inline-block;width:14px;height:3px;background:#7aa2ff;vertical-align:middle"></i> LAeq 1 s</span><span><i style="display:inline-block;width:14px;height:3px;background:#f8fafc;vertical-align:middle"></i> LAeq gleitend (Mittelungszeit)</span><span><i style="display:inline-block;width:14px;height:3px;background:#fb923c;vertical-align:middle"></i> LCpeak</span><span><i style="display:inline-block;width:14px;height:3px;background:#22d3ee;vertical-align:middle"></i> Pult dBFS (rechte Achse)</span><label class="check" style="margin:0"><input type="checkbox" id="showCon" ${st.showCon?'checked':''}> Pult anzeigen</label></div></div>
+      <div class="card"><div class="card-title"><h2>Protokoll</h2><div class="btns"><select id="sess" style="max-width:260px"></select><button class="btn sm" id="new">${ICON.plus} Neue Messung</button><button class="btn sm" id="csv">${ICON.dl} CSV</button><button class="btn sm" id="rep">${ICON.print} Messprotokoll</button><button class="btn sm danger" id="del">${ICON.trash}</button></div></div>
+        <div class="grid g3"><div class="field"><label>Veranstaltung</label><input type="text" id="m_event" value="${esc(st.meta.event)}"></div><div class="field"><label>Ort</label><input type="text" id="m_place" value="${esc(st.meta.place)}"></div><div class="field"><label>Messposition</label><input type="text" id="m_pos" value="${esc(st.meta.pos)}" placeholder="z. B. FOH, 1,8 m Höhe"></div>
+          <div class="field"><label>Messgerät / Mikrofon</label><input type="text" id="m_device" value="${esc(st.meta.device)}" placeholder="z. B. Interface + Messmikrofon"></div><div class="field"><label>Verantwortlich</label><input type="text" id="m_op" value="${esc(st.meta.op)}"></div></div>
+        <div class="grid g4 mb" id="sum"></div>
+        <div style="overflow-x:auto"><table class="t" id="ivt"></table></div>
+        <div id="mks" class="mt"></div>
+        <p class="hint mt">Browser-Messung: brauchbar zur Überwachung und Dokumentation, ersetzt aber kein Schallpegelmessgerät der Klasse 1/2 nach DIN EN 61672-1, wenn ein Nachweis gegenüber Behörden gefordert ist. Messdaten bleiben lokal im Browser.</p></div>
+    </div></div>`;
+    // ---------- Zustand ----------
+    let ctx=null,node=null,anM=null,anK=null,streams=[],running=false,wake=null,micLabel='',fsr=48000;
+    let sess=null,prefA=[0],prefC=[0],acc=null,live={laf:null,las:null,pk:[]},smax={laf:-Infinity,lcpk:-Infinity},calCap=null,micCorr=store.get('splMicCorr',null);
+    let zS=0,kS=0,sN=0,pM=null,pK=null,pInf=null,nInf=0,zInf=0,zInfN=0,peakHold=null,specTop=null,sgCv=document.createElement('canvas'),lastSg=0,dirtyG=true,hoverX=null,raf=0,saveT=0;
+    const corr=()=>+st.meta.corr||0,calOf=()=>{const v=cals[micLabel||'?'];return v?v.v:120};
+    // ---------- Geräte ----------
+    async function listDevices(){let ds=[];try{ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')}catch(e){}
+      const o=ds.map((d,i)=>[d.deviceId,(d.label||`Eingang ${i+1}`)+(/built-in|intern|macbook|default|standard/i.test(d.label)?' (Gerätemikrofon?)':'')]);
+      const fill=(id,v)=>{const s=$('#'+id,root);s.innerHTML=opts(o.length?o:[['','Standard-Eingang']],v);if(!o.some(x=>x[0]===v)&&o.length)s.value=o[0][0];gsSync(s)};fill('mic',st.mic);fill('con',st.con);
+      micLabel=(ds.find(d=>d.deviceId===$('#mic',root).value)||{}).label||'';showCal()}
+    $('#perm',root).onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());await listDevices();toast('Audiogeräte freigegeben')}catch(e){toast('Kein Zugriff auf Audiogeräte: '+(e.message||e.name))}};
+    // ---------- Kalibrierung ----------
+    function showCal(){const c=cals[micLabel||'?'];$('#calV',root).innerHTML=`0 dBFS RMS = <b>${fmt(calOf())} dB SPL</b> · ${c?`<span class="pill ok">kalibriert ${esc(dstr(c.t))} (${esc(c.how)})</span>`:'<span class="pill warn">unkalibriert – Richtwert 120 dB</span>'}<br><span class="muted">${esc(micLabel||'Mikrofon noch nicht gewählt')}</span>`;$('#calMan',root).value=nfa(calOf(),1).replace(',','.');
+      $$('.cm',root).forEach(e=>e.style.display=e.classList.contains('cm-'+st.calm)?'':'none')}
+    const setCal=(v,how)=>{cals[micLabel||'?']={v,t:Date.now(),how};store.set('splCal',cals);if(sess&&sess.rec.length)addMark(`Kalibrierung geändert: 0 dBFS = ${nfa(v,1)} dB (${how})`);if(sess){sess.cal=v}showCal()};
+    $('#calGo',root).onclick=()=>{if(!running)return toast('Erst Messung starten');calCap={mode:'cal',ref:+st.calRef,dur:3,sum:0,n:0};toast('Kalibrierung läuft (3 s) …')};
+    $('#refGo',root).onclick=()=>{if(!running)return toast('Erst Messung starten');calCap={mode:'ref',ref:+$('#refVal',root).value,dur:5,sum:0,n:0};toast('Abgleich läuft (5 s) …')};
+    $('#calMan',root).onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))setCal(v,'manuell')};
+    $('#micCorr',root).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const pts=[];(await f.text()).split(/\r?\n/).forEach(l=>{const m=l.trim().match(/^([0-9.eE+]+)[\s,;]+([-0-9.eE+]+)/);if(m&&+m[1]>0)pts.push([+m[1],+m[2]])});
+      if(pts.length<5)return toast('Keine Frequenzgang-Daten gefunden');pts.sort((a,b)=>a[0]-b[0]);micCorr={name:f.name,pts};store.set('splMicCorr',micCorr);showMc();peakHold=null};
+    const showMc=()=>{$('#mcInfo',root).innerHTML=micCorr?`${esc(micCorr.name)} · ${micCorr.pts.length} Punkte <a href="#" id="mcDel">entfernen</a>`:'';const d=$('#mcDel',root);if(d)d.onclick=e=>{e.preventDefault();micCorr=null;store.set('splMicCorr',null);showMc()}};
+    const mcAt=f=>{if(!micCorr)return 0;const p=micCorr.pts;if(f<=p[0][0])return p[0][1];if(f>=p[p.length-1][0])return p[p.length-1][1];let lo=0,hi=p.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p[m][0]<f)lo=m;else hi=m}const t=Math.log(f/p[lo][0])/Math.log(p[hi][0]/p[lo][0]);return p[lo][1]+t*(p[hi][1]-p[lo][1])};
+    // ---------- Sitzung ----------
+    const newSess=()=>({id:'s'+Date.now().toString(36),start:Date.now(),meta:{...st.meta},rec:[],marks:[],cal:calOf(),mic:micLabel,lim:{win:st.win,laeq:st.laeq,lcpeak:st.lcpeak,lafmax:st.lafmax,name:(SPL_LIMITS.find(l=>l[0]===st.limit)||['','Eigene'])[1]},spec:null});
+    const rebuild=()=>{prefA=[0];prefC=[0];smax={laf:-Infinity,lcpk:-Infinity};(sess?sess.rec:[]).forEach(r=>{prefA.push(prefA[prefA.length-1]+10**(r.a/10));prefC.push(prefC[prefC.length-1]+10**(r.c/10));smax.laf=Math.max(smax.laf,r.fm);smax.lcpk=Math.max(smax.lcpk,r.pc)});dirtyG=true};
+    const persist=async()=>{if(!sess)return;sess.meta={...st.meta};sess.lim={win:st.win,laeq:st.laeq,lcpeak:st.lcpeak,lafmax:st.lafmax,name:(SPL_LIMITS.find(l=>l[0]===st.limit)||['','Eigene'])[1]};if(pInf&&nInf)sess.spec=terzLong();try{await SPL_DB.put(sess);store.set('splCur',sess.id)}catch(e){}};
+    async function loadList(){let L=[];try{L=await SPL_DB.list()}catch(e){}const s=$('#sess',root);s.innerHTML=opts(L.length?L.map(x=>[x.id,`${dstr(x.start)} · ${x.name} (${Math.round(x.n/60)} min)`]):[['','– keine gespeicherten Messungen –']],sess?sess.id:'');gsSync(s)}
+    $('#sess',root).addEventListener('change',async e=>{if(running){toast('Erst die laufende Messung stoppen');e.target.value=sess.id;gsSync(e.target);return}const v=await SPL_DB.get(e.target.value);if(v){sess=v;Object.assign(st.meta,v.meta||{});['event','place','pos','device','op'].forEach(k=>$('#m_'+k,root).value=st.meta[k]||'');$('#corr',root).value=st.meta.corr||0;save();store.set('splCur',v.id);rebuild();renderAll()}});
+    $('#new',root).onclick=async()=>{await persist();sess=newSess();rebuild();await persist();await loadList();renderAll();toast(running?'Neue Messung läuft':'Neue Messung angelegt')};
+    $('#del',root).onclick=async()=>{if(!sess||!confirm('Diese Messung endgültig löschen?'))return;await SPL_DB.del(sess.id);sess=running?newSess():null;rebuild();await loadList();renderAll()};
+    function addMark(text){if(!sess)sess=newSess();sess.marks.push({t:Date.now(),text});dirtyG=true;renderMarks();persist()}
+    $('#mk',root).onclick=()=>{const t=$('#mkT',root).value.trim()||'Marker';addMark(t);$('#mkT',root).value='';toast('Marker gesetzt: '+t)};
+    $('#mkT',root).onkeydown=e=>{if(e.key==='Enter')$('#mk',root).click()};
+    // ---------- Auswertung ----------
+    const idxAt=t=>{const r=sess.rec;let lo=0,hi=r.length;while(lo<hi){const m=(lo+hi)>>1;if(r[m].t<t)lo=m+1;else hi=m}return lo};
+    const leqRange=(pref,i0,i1)=>i1>i0?db((pref[i1]-pref[i0])/(i1-i0))+corr():null;
+    const leqWin=(min,pref=prefA,end)=>{if(!sess||!sess.rec.length)return null;const i1=end==null?sess.rec.length:end,tE=sess.rec[i1-1].t;return leqRange(pref,idxAt(tE-min*60000+1),i1)};
+    const headroom=()=>{if(!sess||!sess.rec.length)return null;const H=5,W=+st.win;if(W<=H)return null;const i1=sess.rec.length,tE=sess.rec[i1-1].t,i0=idxAt(tE-(W-H)*60000+1);const Ep=(prefA[i1]-prefA[i0])*10**(corr()/10);const Et=10**(st.laeq/10)*W*60;return Et<=Ep?-Infinity:db((Et-Ep)/(H*60))};
+    const lvlCls=(v,lim)=>!lim||v==null?'':v>lim?'bad':v>lim-(+st.warn||0)?'warn':'ok';
+    // ---------- Audio ----------
+    async function start(){if(!navigator.mediaDevices||!window.AudioWorkletNode)return toast('Browser unterstützt keine Audio-Messung (HTTPS nötig)');
+      try{ctx=new AudioContext({latencyHint:'interactive'});fsr=ctx.sampleRate;try{await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SPL_WORKLET],{type:'application/javascript'})))}catch(e){await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,'+encodeURIComponent(SPL_WORKLET))}
+        const cons=id=>({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:8},sampleRate:{ideal:48000}}});
+        const ms=await navigator.mediaDevices.getUserMedia(cons(st.mic));streams=[ms];const mt=ms.getAudioTracks()[0],set=mt.getSettings();micLabel=mt.label||micLabel;
+        let ks=null;if(st.conOn){if(st.con&&st.con!==st.mic){ks=await navigator.mediaDevices.getUserMedia(cons(st.con));streams.push(ks)}else ks=ms}
+        node=new AudioWorkletNode(ctx,'avtb-spl',{numberOfInputs:2,numberOfOutputs:1,outputChannelCount:[1]});{const F=splFilters(fsr);node.port.postMessage({filters:{A:F.A,C:F.C}})}node.port.onmessage=e=>onBlock(e.data);
+        const pick=(stream,ch,input)=>{const src=ctx.createMediaStreamSource(stream),n=Math.max(1,(stream.getAudioTracks()[0].getSettings().channelCount)||src.channelCount||2),c=clamp((+ch||1)-1,0,n-1);
+          const sp=ctx.createChannelSplitter(Math.max(2,n));src.channelCountMode='max';src.connect(sp);const g=ctx.createGain();g.channelCount=1;g.channelCountMode='explicit';sp.connect(g,c);g.connect(node,0,input);
+          const an=ctx.createAnalyser();an.fftSize=32768;an.smoothingTimeConstant=0;g.connect(an);return{an,n,c}};
+        const m=pick(ms,st.micCh,0);anM=m.an;let k=null;if(ks){k=pick(ks,st.conCh,1);anK=k.an}else anK=null;
+        const z=ctx.createGain();z.gain.value=0;node.connect(z);z.connect(ctx.destination);await ctx.resume();
+        const bad=['echoCancellation','noiseSuppression','autoGainControl'].filter(x=>set[x]===true);
+        $('#devInfo',root).innerHTML=`<b>${esc(micLabel)}</b> · ${nf(fsr)} Hz · ${m.n} Kanal/Kanäle, gemessen Kanal ${m.c+1}${k?` · Pult: Kanal ${k.c+1} von ${k.n}`:''}${bad.length?`<br><span style="color:var(--warn)">Achtung: ${bad.join(', ')} ließ sich nicht abschalten – Messwerte ungenau.</span>`:''}`;
+        running=true;acc=null;zS=kS=0;sN=0;pM=pK=null;pInf=null;nInf=0;zInf=0;zInfN=0;if(!sess)sess=newSess();sess.mic=micLabel;sess.cal=calOf();showCal();
+        try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+        $('#go',root).innerHTML=`${ICON.pause} Messung stoppen`;$('#go',root).classList.remove('primary');$('#stat',root).className='pill ok';$('#stat',root).textContent='misst';
+        addMark('Messung gestartet');loadList()}
+      catch(e){toast('Start fehlgeschlagen: '+(e.message||e.name));stop(true)}}
+    async function stop(silent){running=false;try{streams.forEach(s=>s.getTracks().forEach(t=>t.stop()))}catch(e){}streams=[];try{node&&node.disconnect()}catch(e){}try{ctx&&await ctx.close()}catch(e){}ctx=null;node=null;anM=anK=null;try{wake&&wake.release()}catch(e){}wake=null;
+      $('#go',root).innerHTML=`${ICON.play} Messung starten`;$('#go',root).classList.add('primary');$('#stat',root).className='pill mute';$('#stat',root).textContent='gestoppt';
+      if(!silent&&sess){addMark('Messung gestoppt');await persist();loadList()}}
+    $('#go',root).onclick=()=>running?stop():start();
+    function onBlock(d){const c=calOf();live.laf=db(d.f)+c+corr();live.las=db(d.s)+c+corr();live.pk.push([performance.now(),live.laf]);while(live.pk.length&&live.pk[0][0]<performance.now()-3000)live.pk.shift();
+      const tau=st.avg==='fast'?0.125:st.avg==='slow'?1:st.avg==='10s'?10:0;if(tau){const k=1-Math.exp(-0.1/tau);zS+=(d.z-zS)*(sN?k:1);if(d.k!=null)kS+=(d.k-kS)*(sN?k:1);sN++}else{sN++;zS+=(d.z-zS)/sN;if(d.k!=null)kS+=(d.k-kS)/sN}
+      zInf+=d.z;zInfN++;
+      if(calCap){calCap.sum+=(calCap.mode==='cal'?d.z:d.a)*d.n;calCap.n+=d.n;if(calCap.n>=calCap.dur*fsr){const v=calCap.ref-db(calCap.sum/calCap.n)-(calCap.mode==='ref'?corr():0);setCal(v,calCap.mode==='cal'?`Kalibrator ${calCap.ref} dB`:`Referenzgerät ${nfa(calCap.ref,1)} dB(A)`);toast(`Kalibriert: 0 dBFS = ${nfa(v,1)} dB`);calCap=null}}
+      if(!acc)acc={n:0,a:0,c:0,z:0,fm:0,sm:0,pc:0,k:0,kn:0,kp:0};acc.n+=d.n;acc.a+=d.a*d.n;acc.c+=d.c*d.n;acc.z+=d.z*d.n;acc.fm=Math.max(acc.fm,d.fm);acc.sm=Math.max(acc.sm,d.sm);acc.pc=Math.max(acc.pc,d.pc);if(d.k!=null){acc.k+=d.k*d.n;acc.kn+=d.n;acc.kp=Math.max(acc.kp,d.kp)}
+      if(acc.n>=fsr){const r={t:Date.now(),a:db(acc.a/acc.n)+c,c:db(acc.c/acc.n)+c,z:db(acc.z/acc.n)+c,fm:db(acc.fm)+c,sm:db(acc.sm)+c,pc:db(acc.pc*acc.pc)+c,k:acc.kn?db(acc.k/acc.kn)+3.01:null,kp:acc.kn?db(acc.kp*acc.kp):null};
+        ['a','c','z','fm','sm','pc','k','kp'].forEach(x=>{if(r[x]!=null)r[x]=Math.round(r[x]*100)/100});sess.rec.push(r);prefA.push(prefA[prefA.length-1]+10**(r.a/10));prefC.push(prefC[prefC.length-1]+10**(r.c/10));
+        smax.laf=Math.max(smax.laf,r.fm);smax.lcpk=Math.max(smax.lcpk,r.pc);acc=null;dirtyG=true;
+        if(st.lafmax&&r.fm+corr()>st.lafmax)toast(`LAFmax ${nfa(r.fm+corr(),1)} dB(A) über ${st.lafmax}!`);if(st.lcpeak&&r.pc+corr()>st.lcpeak)toast(`LCpeak ${nfa(r.pc+corr(),1)} dB(C) über ${st.lcpeak}!`);
+        if(Date.now()-saveT>15000){saveT=Date.now();persist()}if(sess.rec.length%5===0)renderSummary()}
+      renderMeters()}
+    // ---------- Anzeige: Pegel ----------
+    function renderMeters(){const W=+st.win,lw=leqWin(W),h=headroom(),cl=lvlCls(lw,+st.laeq);
+      $('#hK',root).textContent=`Beurteilungspegel LAeq,${W} min (gleitend) · Grenzwert ${nfa(st.laeq,1)} dB(A)`;$('#hV',root).innerHTML=`${fmt(lw)}<small>dB(A)</small>`;$('#hero',root).className='sp-box '+cl;
+      $('#hD',root).innerHTML=sess&&sess.rec.length?(h===-Infinity?'<b style="color:var(--bad)">Spielraum aufgebraucht – sofort leiser</b>':h!=null?`Spielraum: nächste 5 min im Mittel ≤ <b>${fmt(Math.min(h,140))} dB(A)</b>`:'')+(sess.rec.length<W*60?` · erst ${Math.round(sess.rec.length/60)} von ${W} min gemessen`:''):'Noch keine Messwerte';
+      const laf=live.laf,pk=live.pk.length?Math.max(...live.pk.map(p=>p[1])):null,pos=v=>clamp((v-40)/90*100,0,100);
+      $('#fV',root).innerHTML=`${running?fmt(laf):'–'}<small>dB(A)</small>`;$('#bar',root).style.width=(running&&laf!=null?pos(laf):0)+'%';$('#barPk',root).style.left=(running&&pk!=null?pos(pk):0)+'%';$('#barLim',root).style.left=pos(+st.laeq)+'%';
+      const L1=leqWin(1),C1=leqWin(1,prefC),last=sess&&sess.rec.length?sess.rec[sess.rec.length-1]:null;
+      const T=[['LAS','Slow (1 s)',running?live.las:null,''],['LAeq 1 min','',L1,''],['LAeq 5 min','',leqWin(5),''],['LAeq 15 min','',leqWin(15),st.win==15?+st.laeq:0],['LAeq 60 min','',leqWin(60),st.win==60?+st.laeq:0],['LAeq gesamt',sess&&sess.rec.length?`${Math.round(sess.rec.length/60)} min`:'',sess&&sess.rec.length?leqRange(prefA,0,sess.rec.length):null,''],
+        ['LAFmax','Sitzung',isFinite(smax.laf)?smax.laf+corr():null,+st.lafmax],['LCpeak','max. Sitzung'+(last?` · jetzt ${fmt(last.pc+corr())}`:''),isFinite(smax.lcpk)?smax.lcpk+corr():null,+st.lcpeak],['LCeq − LAeq','1 min · Bassanteil',L1!=null&&C1!=null?C1-L1:null,''],
+        ['Pult','dBFS RMS (AES-17)'+(last&&last.kp!=null?` · Peak ${fmt(last.kp)}`:''),last&&last.k!=null?last.k:null,''],['SPL bei 0 dBFS','LAeq 1 s − Pult: Anlagenreserve',last&&last.k!=null?last.a+corr()-last.k:null,''],['Kalibrierung','0 dBFS RMS = dB SPL',calOf(),'']];
+      $('#tiles',root).innerHTML=T.map(([k,d,v,lim])=>`<div class="stat"><div class="k">${k}</div><div class="v" style="color:${lim?({bad:'var(--bad)',warn:'var(--warn)',ok:'var(--ok)'}[lvlCls(v,lim)]||''):''}">${fmt(v)}</div><div class="d">${d}</div></div>`).join('')}
+    // ---------- Spektrum ----------
+    const bandCache={};
+    const bandsFor=(b,N)=>{const key=b+'|'+N+'|'+fsr;if(bandCache[key])return bandCache[key];const df=fsr/N,out=[];for(let k=Math.ceil(b*Math.log2(19/1000));;k++){const fc=1000*2**(k/b);if(fc>21000||fc>fsr/2)break;const fl=fc*2**(-1/(2*b)),fu=fc*2**(1/(2*b));out.push({fc,i0:Math.ceil(fl/df),i1:Math.floor(fu/df),bw:fu-fl,wa:splWA(fc),wc:splWC(fc)})}return bandCache[key]=out};
+    const bandPow=(P,bands,df)=>bands.map(B=>{if(B.i1>=B.i0){let s=0;for(let i=B.i0;i<=B.i1;i++)s+=P[i];return s}const x=B.fc/df,i=Math.floor(x),t=x-i;return((P[i]||0)*(1-t)+(P[i+1]||0)*t)*B.bw/df});
+    const fbuf={};const readAn=(an,acc0,tau,dt)=>{const N=an.frequencyBinCount;const b=fbuf[N]||(fbuf[N]=new Float32Array(N));an.getFloatFrequencyData(b);let A=acc0;if(!A||A.length!==N){A=new Float64Array(N);for(let i=0;i<N;i++)A[i]=b[i]>-300?10**(b[i]/10):0;return A}
+      const k=tau?1-Math.exp(-dt/tau):1/(Math.min(sN,1e6)+1);for(let i=0;i<N;i++){const p=b[i]>-300?10**(b[i]/10):0;A[i]+=(p-A[i])*k}return A};
+    const levels=(P,zRef,bands,df,mic)=>{let tot=0;for(let i=1;i<P.length;i++)tot+=P[i];if(!(tot>0)||!(zRef>0))return null;const off=db(zRef)-db(tot);return bandPow(P,bands,df).map((p,j)=>{const B=bands[j];return db(p)+off+(st.wt==='A'?B.wa:st.wt==='C'?B.wc:0)-(mic?mcAt(B.fc):0)})};
+    const terzLong=()=>{if(!pInf||!nInf)return null;const N=pInf.length,b=bandsFor(3,N*2),L=levels(pInf,zInf/Math.max(1,zInfN),b,fsr/(N*2),true);return L?b.map((B,j)=>[Math.round(B.fc),Math.round((L[j]-(st.wt==='A'?B.wa:st.wt==='C'?B.wc:0)+calOf()+corr())*10)/10]):null};
+    let specCache=null,lastSpec=0;
+    function updSpec(now){if(!running||!anM)return;const dt=lastSpec?Math.min(0.5,(now-lastSpec)/1000):0.05;lastSpec=now;const tau=st.avg==='fast'?0.125:st.avg==='slow'?1:st.avg==='10s'?10:0;
+      pM=readAn(anM,pM,tau,dt);
+      {const N=anM.frequencyBinCount,b=fbuf[N];if(!pInf||pInf.length!==N){pInf=new Float64Array(N);nInf=0}nInf++;for(let i=0;i<N;i++)pInf[i]+=((b[i]>-300?10**(b[i]/10):0)-pInf[i])/nInf}
+      if(anK)pK=readAn(anK,pK,tau,dt);
+      const N=pM.length,df=fsr/(N*2),c=calOf()+corr(),bands=bandsFor(+st.res,N*2),Lm=levels(pM,zS,bands,df,true);
+      const Lk=pK&&kS>0?levels(pK,kS,bands,df,false):null,b12=bandsFor(12,N*2),L12=levels(pM,zS,b12,df,true);
+      specCache={bands,Lm:Lm&&Lm.map(v=>v+c),Lk,L12:L12&&L12.map(v=>v+c)};
+      if(specCache.Lm){if(!peakHold||peakHold.length!==bands.length)peakHold=specCache.Lm.slice();else specCache.Lm.forEach((v,i)=>{if(v>peakHold[i])peakHold[i]=v})}
+      // auffällige Frequenzen (mögliche Rückkopplung / Raummoden)
+      if(specCache.L12){const L=specCache.L12,mx=Math.max(...L.filter(isFinite)),out=[];for(let i=3;i<L.length-3;i++){const nb=[L[i-3],L[i-2],L[i+2],L[i+3]],m=db(nb.reduce((a,v)=>a+10**(v/10),0)/4),pr=L[i]-m;if(L[i]>=L[i-1]&&L[i]>=L[i+1]&&pr>10&&L[i]>mx-20)out.push([b12[i].fc,pr,L[i]])}
+        out.sort((a,b)=>b[1]-a[1]);$('#peaks',root).innerHTML=out.length?'<span class="muted" style="font-size:12.5px">Auffällig:</span>'+out.slice(0,4).map(([f,p,l])=>`<span class="pill warn">${f>=1000?nfa(f/1000,2)+' kHz':nf(f)+' Hz'} · +${nf(p)} dB</span>`).join(''):''}
+      if(st.smode==='sgram'&&now-lastSg>100){lastSg=now;sgCol()}}
+    const heat=t=>{t=clamp(t,0,1);const s=[[7,9,14],[40,30,110],[140,40,140],[230,90,60],[250,200,60],[255,255,230]],x=t*(s.length-1),i=Math.min(s.length-2,Math.floor(x)),f=x-i;return s[i].map((v,j)=>Math.round(v+(s[i+1][j]-v)*f))};
+    function sgCol(){const cv=$('#spec',root),W=cv.width,H=cv.height;if(sgCv.width!==W||sgCv.height!==H){sgCv.width=W;sgCv.height=H;const x=sgCv.getContext('2d');x.fillStyle='#07090e';x.fillRect(0,0,W,H)}
+      const x=sgCv.getContext('2d'),L=specCache&&specCache.L12;if(!L)return;x.drawImage(sgCv,-2,0);const top=specTop||100,n=L.length,ml=60*devicePixelRatio,mb=26*devicePixelRatio,ph=H-mb;
+      for(let i=0;i<n;i++){const f0=Math.log10(20),f1=Math.log10(20000),y0=ph-(Math.log10(specCache.bands?bandsFor(12,anM.frequencyBinCount*2)[i].fc:1000)-f0)/(f1-f0)*ph;const [r,g,b]=heat((L[i]-(top-70))/70);x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(W-2,y0-ph/n*0.6-1,2,ph/n*1.2+2)}}
+    function drawSpec(){const cv=$('#spec',root),dpr=devicePixelRatio||1,W=Math.round(cv.clientWidth*dpr),H=Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+      const x=cv.getContext('2d'),ml=56*dpr,mr=(st.ovl==='diff'?44:14)*dpr,mt=12*dpr,mb=26*dpr,pw=W-ml-mr,ph=H-mt-mb,f0=Math.log10(20),f1=Math.log10(20000),fx=f=>ml+(Math.log10(f)-f0)/(f1-f0)*pw;
+      x.fillStyle='#07090e';x.fillRect(0,0,W,H);x.font=`${11*dpr}px Inter,Arial`;
+      const S=specCache,valid=S&&S.Lm&&S.Lm.some(isFinite);
+      if(valid){const mx=Math.max(...S.Lm.filter(isFinite),...(peakHold||[]).filter(isFinite)),want=Math.ceil((mx+6)/10)*10;if(specTop==null||want>specTop||want<specTop-20)specTop=want}
+      const top=specTop||100,bot=top-80,fy=v=>mt+(top-v)/(top-bot)*ph;
+      if(st.smode==='sgram'){x.drawImage(sgCv,0,0);x.fillStyle='rgba(7,9,14,.85)';x.fillRect(0,0,ml,H);
+        [31.5,63,125,250,500,1000,2000,4000,8000,16000].forEach(f=>{const y=(H-mb)-(Math.log10(f)-f0)/(f1-f0)*(H-mb);x.fillStyle='#9aa3ad';x.textAlign='right';x.fillText(f>=1000?f/1000+'k':String(f),ml-6*dpr,y+4*dpr)});
+        x.textAlign='left';x.fillStyle='#9aa3ad';x.fillText(`Spektrogramm (1/12 Oktave) · Farbe: ${top-70}–${top} dB`,ml+8*dpr,H-8*dpr);if(!running){x.fillStyle='#9aa3ad';x.textAlign='center';x.fillText('Messung starten, um das Spektrogramm aufzuzeichnen',W/2,H/2)}return}
+      x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=1;x.fillStyle='#7d8796';x.textAlign='right';
+      for(let v=bot;v<=top;v+=10){const y=fy(v);x.beginPath();x.moveTo(ml,y);x.lineTo(W-mr,y);x.stroke();x.fillText(v+' dB',ml-6*dpr,y+4*dpr)}
+      x.textAlign='center';[20,31.5,63,125,250,500,1000,2000,4000,8000,16000].forEach(f=>{const X=fx(f);x.beginPath();x.moveTo(X,mt);x.lineTo(X,mt+ph);x.stroke();x.fillText(f>=1000?f/1000+'k':String(f),X,H-8*dpr)});
+      if(!valid){x.fillStyle='#9aa3ad';x.font=`${14*dpr}px Inter,Arial`;x.fillText(running?'Warte auf Signal …':'Messung starten, um das Spektrum zu sehen',ml+pw/2,mt+ph/2);return}
+      const B=S.bands,coarse=+st.res<=3,wl=st.wt==='Z'?'dB(Z)':st.wt==='A'?'dB(A)':'dB(C)';
+      // Pult (angeglichen) bzw. Differenz
+      let Lk=null;if(S.Lk&&st.ovl!=='off'){let sm=0,sk=0;S.Lm.forEach((v,i)=>{if(isFinite(v)&&isFinite(S.Lk[i])){sm+=10**(v/10);sk+=10**(S.Lk[i]/10)}});const off=db(sm)-db(sk);Lk=S.Lk.map(v=>v+off)}
+      B.forEach((b,i)=>{const v=S.Lm[i];if(!isFinite(v))return;const xa=fx(b.fc*2**(-1/(2*st.res))),xb=fx(b.fc*2**(1/(2*st.res)));const y=fy(Math.max(v,bot)),g=x.createLinearGradient(0,mt,0,mt+ph);g.addColorStop(0,'#f87171');g.addColorStop(0.25,'#facc15');g.addColorStop(0.55,'#34d399');g.addColorStop(1,'#1d4ed8');
+        x.fillStyle=g;x.globalAlpha=coarse?0.95:0.55;x.fillRect(xa+(coarse?1.5*dpr:0),y,Math.max(1,xb-xa-(coarse?3*dpr:0)),mt+ph-y)});x.globalAlpha=1;
+      if(!coarse){x.strokeStyle='#e5e7eb';x.lineWidth=1.6*dpr;x.beginPath();B.forEach((b,i)=>{const v=S.Lm[i];if(!isFinite(v))return;const X=fx(b.fc),Y=fy(Math.max(v,bot));i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}
+      if(peakHold&&peakHold.length===B.length){x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1.2*dpr;B.forEach((b,i)=>{const v=peakHold[i];if(!isFinite(v))return;const xa=fx(b.fc*2**(-1/(2*st.res))),xb=fx(b.fc*2**(1/(2*st.res))),y=fy(Math.max(v,bot));x.beginPath();x.moveTo(xa+1,y);x.lineTo(xb-1,y);x.stroke()})}
+      if(Lk&&st.ovl==='on'){x.strokeStyle='#22d3ee';x.lineWidth=2*dpr;x.beginPath();let f=true;B.forEach((b,i)=>{const v=Lk[i];if(!isFinite(v))return;const X=fx(b.fc),Y=fy(Math.max(v,bot));f?x.moveTo(X,Y):x.lineTo(X,Y);f=false});x.stroke()}
+      if(Lk&&st.ovl==='diff'){const dy=v=>mt+ph/2-v/24*(ph/2);x.strokeStyle='rgba(34,211,238,.35)';x.setLineDash([4*dpr,4*dpr]);x.beginPath();x.moveTo(ml,dy(0));x.lineTo(W-mr,dy(0));x.stroke();x.setLineDash([]);x.fillStyle='#22d3ee';x.textAlign='left';[-24,-12,0,12,24].forEach(v=>x.fillText((v>0?'+':'')+v,W-mr+4*dpr,dy(v)+4*dpr));
+        x.strokeStyle='#22d3ee';x.lineWidth=2.2*dpr;x.beginPath();let f=true;B.forEach((b,i)=>{const v=S.Lm[i]-Lk[i];if(!isFinite(v))return;const X=fx(b.fc),Y=dy(clamp(v,-24,24));f?x.moveTo(X,Y):x.lineTo(X,Y);f=false});x.stroke()}
+      x.textAlign='left';x.fillStyle='#cbd5e1';x.font=`600 ${12*dpr}px Inter,Arial`;const tot=db(S.Lm.reduce((a,v)=>a+(isFinite(v)?10**(v/10):0),0));
+      x.fillText(`${['','Oktave','','Terz'][st.res]||'1/'+st.res+' Oktave'} · ${wl} · Summe ${nfa(tot,1)} ${wl}${Lk?st.ovl==='diff'?' · Türkis: Raum − Pult (rechte Achse)':' · Türkis: Pult (pegelangeglichen)':''}${micCorr?' · Mikrofon-Korrektur aktiv':''}`,ml+8*dpr,mt+16*dpr);
+      if(hoverSpec!=null){const X=hoverSpec*dpr;let bi=-1,bd=1e9;B.forEach((b,i)=>{const d=Math.abs(fx(b.fc)-X);if(d<bd){bd=d;bi=i}});if(bi>=0&&isFinite(S.Lm[bi])){const b=B[bi],X2=fx(b.fc),t=`${b.fc>=1000?nfa(b.fc/1000,2)+' kHz':nfa(b.fc,1)+' Hz'}: ${nfa(S.Lm[bi],1)} ${wl}${Lk?` · Pult ${nfa(Lk[bi],1)}`:''}${peakHold?` · Peak ${nfa(peakHold[bi],1)}`:''}`;
+        x.strokeStyle='rgba(255,255,255,.4)';x.beginPath();x.moveTo(X2,mt);x.lineTo(X2,mt+ph);x.stroke();x.font=`${12*dpr}px Inter,Arial`;const tw=x.measureText(t).width+14*dpr,bx=clamp(X2+8*dpr,ml,W-mr-tw);x.fillStyle='rgba(15,18,26,.92)';x.fillRect(bx,mt+24*dpr,tw,22*dpr);x.fillStyle='#fff';x.fillText(t,bx+7*dpr,mt+39*dpr)}}}
+    let hoverSpec=null;$('#spec',root).addEventListener('mousemove',e=>{const r=e.target.getBoundingClientRect();hoverSpec=e.clientX-r.left});$('#spec',root).addEventListener('mouseleave',()=>hoverSpec=null);
+    $('#pkR',root).onclick=()=>{peakHold=null;pM=null;pK=null;sN=0;toast('Spektrum zurückgesetzt')};
+    $('#spPng',root).onclick=()=>$('#spec',root).toBlob(b=>download(b,`spektrum_${slug(st.meta.event||'messung')}.png`));
+    // ---------- Verlauf ----------
+    function drawGraph(cv,light,rangeOverride,Wf,Hf){const dpr=light?1:(devicePixelRatio||1),W=Wf||Math.round(cv.clientWidth*dpr),H=Hf||Math.round(cv.clientHeight*dpr);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+      const x=cv.getContext('2d'),ink=light?'#333':'#7d8796',grid=light?'#e5e7eb':'rgba(255,255,255,.07)',k=light?1.6:dpr,ml=52*k,mr=64*k,mt=14*k,mb=28*k,pw=W-ml-mr,ph=H-mt-mb;
+      x.fillStyle=light?'#fff':'#07090e';x.fillRect(0,0,W,H);x.font=`${11*k}px Inter,Arial`;
+      const R=sess?sess.rec:[];if(!R.length){x.fillStyle=ink;x.textAlign='center';x.font=`${14*k}px Inter,Arial`;x.fillText('Noch keine Messwerte',W/2,H/2);return}
+      const rg=rangeOverride||st.range,tE=running?Date.now():R[R.length-1].t,tS=rg==='all'?R[0].t:tE-(+rg)*60000,i0=idxAt(tS),i1=R.length,cr=corr();
+      let mn=200,mx=0;for(let i=i0;i<i1;i++){mn=Math.min(mn,R[i].a+cr);mx=Math.max(mx,R[i].pc+cr,R[i].a+cr)}if(!(mx>0)){mn=40;mx=110}
+      const top=Math.max(Math.ceil((Math.max(mx,+st.laeq,st.lcpeak&&mx>st.lcpeak-15?+st.lcpeak:0)+5)/10)*10,80),bot=Math.max(0,Math.min(Math.floor((mn-5)/10)*10,top-40)),fy=v=>mt+(top-v)/(top-bot)*ph,span=Math.max(60000,tE-tS),fx=t=>ml+(t-tS)/span*pw;
+      x.strokeStyle=grid;x.lineWidth=1;x.fillStyle=ink;x.textAlign='right';for(let v=bot;v<=top;v+=10){const y=fy(v);x.beginPath();x.moveTo(ml,y);x.lineTo(ml+pw,y);x.stroke();x.fillText(String(v),ml-6*k,y+4*k)}
+      const steps=[60e3,120e3,300e3,600e3,900e3,1800e3,3600e3,7200e3],st0=steps.find(s=>span/s<=8)||14400e3;x.textAlign='center';for(let t=Math.ceil(tS/st0)*st0;t<=tE;t+=st0){const X=fx(t);x.beginPath();x.moveTo(X,mt);x.lineTo(X,mt+ph);x.stroke();x.fillText(new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),X,H-9*k)}
+      const lim=(v,c,lab)=>{if(!v||v<bot||v>top)return;x.strokeStyle=c;x.setLineDash([6*k,5*k]);x.lineWidth=1.4*k;x.beginPath();x.moveTo(ml,fy(v));x.lineTo(ml+pw,fy(v));x.stroke();x.setLineDash([]);x.fillStyle=c;x.textAlign='left';x.fillText(lab,ml+6*k,fy(v)-5*k)};
+      lim(+st.laeq,'#ef4444',`Grenzwert LAeq,${st.win} min ${nfa(st.laeq,1)} dB(A)`);lim(+st.lcpeak,'#fb923c',`LCpeak ${nfa(st.lcpeak,1)} dB(C)`);lim(+st.lafmax,'#f472b6',`LAFmax ${nfa(st.lafmax,1)} dB(A)`);
+      const n=i1-i0,step=Math.max(1,Math.floor(n/pw)),gap=(a,b)=>R[b].t-R[a].t>Math.max(5000,step*1500);
+      const line=(get,col,w,agg)=>{x.strokeStyle=col;x.lineWidth=w*k;x.beginPath();let first=true,prev=null;for(let i=i0;i<i1;i+=step){let v=get(i);if(agg&&step>1)for(let j=i+1;j<Math.min(i1,i+step);j++){const u=get(j);if(u!=null&&(v==null||u>v))v=u}if(v==null){first=true;continue}const X=fx(R[i].t),Y=fy(clamp(v,bot,top));if(first||(prev!=null&&gap(prev,i)))x.moveTo(X,Y);else x.lineTo(X,Y);first=false;prev=i}x.stroke()};
+      if(st.showCon&&R.some(r=>r.k!=null)){const ky=v=>mt+(-v)/60*ph;x.strokeStyle='#22d3ee';x.lineWidth=1.2*k;x.beginPath();let f=true;for(let i=i0;i<i1;i+=step){const v=R[i].k;if(v==null){f=true;continue}const X=fx(R[i].t),Y=ky(clamp(v,-60,0));f?x.moveTo(X,Y):x.lineTo(X,Y);f=false}x.stroke();x.fillStyle='#22d3ee';x.textAlign='left';[0,-20,-40,-60].forEach(v=>x.fillText(v+' dBFS',ml+pw+5*k,ky(v)+4*k))}
+      line(i=>R[i].pc+cr,'#fb923c',1,true);line(i=>R[i].a+cr,light?'#6b8cff':'#7aa2ff',1,true);
+      const W0=+st.win*60000;line(i=>{let a=idxAt(R[i].t-W0+1);return leqRange(prefA,a,i+1)},light?'#111':'#f8fafc',2.4,false);
+      (sess.marks||[]).forEach(m=>{if(m.t<tS||m.t>tE)return;const X=fx(m.t);x.strokeStyle='#a78bfa';x.lineWidth=1.2*k;x.beginPath();x.moveTo(X,mt);x.lineTo(X,mt+ph);x.stroke();x.save();x.translate(X+4*k,mt+6*k);x.rotate(Math.PI/2);x.fillStyle='#a78bfa';x.textAlign='left';x.fillText(m.text.slice(0,40),0,0);x.restore()});
+      if(!light&&hoverX!=null){const X=hoverX*dpr;if(X>=ml&&X<=ml+pw){const t=tS+(X-ml)/pw*span,i=clamp(idxAt(t),0,R.length-1),r=R[i],lw=leqRange(prefA,idxAt(r.t-W0+1),i+1);
+        const t1=`${tstr(r.t)} · LAeq 1 s ${nfa(r.a+cr,1)} · LAeq,${st.win} ${fmt(lw)} · LAFmax ${nfa(r.fm+cr,1)} · LCpeak ${nfa(r.pc+cr,1)}${r.k!=null?` · Pult ${nfa(r.k,1)} dBFS`:''}`;x.strokeStyle='rgba(255,255,255,.4)';x.beginPath();x.moveTo(fx(r.t),mt);x.lineTo(fx(r.t),mt+ph);x.stroke();
+        x.font=`${12*k}px Inter,Arial`;const tw=x.measureText(t1).width+14*k,bx=clamp(fx(r.t)+8*k,ml,ml+pw-tw);x.fillStyle='rgba(15,18,26,.92)';x.fillRect(bx,mt+4*k,tw,22*k);x.fillStyle='#fff';x.textAlign='left';x.fillText(t1,bx+7*k,mt+19*k)}}}
+    $('#gr',root).addEventListener('mousemove',e=>{const r=e.target.getBoundingClientRect();hoverX=e.clientX-r.left;dirtyG=true});$('#gr',root).addEventListener('mouseleave',()=>{hoverX=null;dirtyG=true});
+    // ---------- Protokoll ----------
+    function intervals(){if(!sess||!sess.rec.length)return[];const R=sess.rec,W=+st.win*60000,out=[];let s=R[0].t;while(s<=R[R.length-1].t){const a=idxAt(s),b=idxAt(s+W);if(b>a){let fm=-Infinity,pc=-Infinity;for(let i=a;i<b;i++){fm=Math.max(fm,R[i].fm);pc=Math.max(pc,R[i].pc)}out.push({s,e:R[b-1].t,la:leqRange(prefA,a,b),lc:leqRange(prefC,a,b),fm:fm+corr(),pc:pc+corr(),n:b-a})}s+=W}return out}
+    function summary(){if(!sess||!sess.rec.length)return null;const R=sess.rec,W0=+st.win*60000,cr=corr();let maxW=-Infinity,maxT=0,over=0,pkOver=0,fmOver=0;
+      for(let i=0;i<R.length;i++){const v=leqRange(prefA,idxAt(R[i].t-W0+1),i+1);if(v>maxW){maxW=v;maxT=R[i].t}if(v>st.laeq)over++;if(st.lcpeak&&R[i].pc+cr>st.lcpeak)pkOver++;if(st.lafmax&&R[i].fm+cr>st.lafmax)fmOver++}
+      return{start:R[0].t,end:R[R.length-1].t,n:R.length,la:leqRange(prefA,0,R.length),lc:leqRange(prefC,0,R.length),maxW,maxT,over,pkOver,fmOver,fm:smax.laf+cr,pc:smax.lcpk+cr}}
+    const dur=s=>{const m=Math.round(s/60);return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
+    function renderSummary(){const S=summary(),cls=(v,l)=>({bad:'var(--bad)',warn:'var(--warn)',ok:'var(--ok)'}[lvlCls(v,l)]||'');
+      $('#sum',root).innerHTML=S?`<div class="stat"><div class="k">Dauer</div><div class="v" style="font-size:20px">${dur(S.n)}</div><div class="d">${dstr(S.start)} – ${tstr(S.end)}</div></div>
+        <div class="stat"><div class="k">Höchster LAeq,${st.win} min</div><div class="v" style="font-size:20px;color:${cls(S.maxW,+st.laeq)}">${fmt(S.maxW)}<small>dB(A)</small></div><div class="d">um ${tstr(S.maxT)} · über Grenzwert: ${dur(S.over)}</div></div>
+        <div class="stat"><div class="k">LAeq gesamt</div><div class="v" style="font-size:20px">${fmt(S.la)}<small>dB(A)</small></div><div class="d">LCeq ${fmt(S.lc)} dB(C)</div></div>
+        <div class="stat"><div class="k">LCpeak / LAFmax</div><div class="v" style="font-size:20px"><span style="color:${cls(S.pc,+st.lcpeak)}">${fmt(S.pc)}</span> / <span style="color:${cls(S.fm,+st.lafmax)}">${fmt(S.fm)}</span></div><div class="d">${st.lcpeak?`${S.pkOver} s über ${st.lcpeak} dB(C)`:''}${st.lafmax?` · ${S.fmOver} s über ${st.lafmax} dB(A)`:''}</div></div>`:'<div class="muted">Noch keine Messwerte in dieser Messung.</div>';
+      const iv=intervals();$('#ivt',root).innerHTML=iv.length?`<tr><th>Zeitraum</th><th>LAeq dB(A)</th><th>LCeq dB(C)</th><th>LAFmax</th><th>LCpeak</th><th>Status</th></tr>`+iv.map(r=>{const c=lvlCls(r.la,+st.laeq),bad=c==='bad'||(st.lcpeak&&r.pc>st.lcpeak)||(st.lafmax&&r.fm>st.lafmax);return `<tr><td>${tstr(r.s)} – ${tstr(r.e)}${r.n<st.win*60*0.95?' <span class="muted">(unvollständig)</span>':''}</td><td class="tnum"><b>${fmt(r.la)}</b></td><td class="tnum">${fmt(r.lc)}</td><td class="tnum">${fmt(r.fm)}</td><td class="tnum">${fmt(r.pc)}</td><td><span class="pill ${bad?'bad':c==='warn'?'warn':'ok'}">${bad?'überschritten':c==='warn'?'knapp':'eingehalten'}</span></td></tr>`}).join(''):''}
+    function renderMarks(){const M=sess?sess.marks||[]:[];$('#mks',root).innerHTML=M.length?'<div class="lbl mb">Marker</div>'+M.map(m=>`<div class="sp-mk"><span class="muted tnum">${tstr(m.t)}</span><span>${esc(m.text)}</span></div>`).join(''):''}
+    function renderAll(){renderMeters();renderSummary();renderMarks();dirtyG=true}
+    // ---------- Export ----------
+    $('#csv',root).onclick=()=>{if(!sess||!sess.rec.length)return toast('Keine Messwerte');const W0=+st.win*60000,cr=corr(),R=sess.rec,mk=new Map();(sess.marks||[]).forEach(m=>{const i=clamp(idxAt(m.t),0,R.length-1);mk.set(i,(mk.get(i)?mk.get(i)+' / ':'')+m.text)});
+      const rows=[['Veranstaltung',st.meta.event],['Ort',st.meta.place],['Messposition',st.meta.pos],['Messgerät',st.meta.device||sess.mic],['Kalibrierung 0 dBFS RMS (dB)',nfa(sess.cal,1)],['Korrektur Messort (dB)',nfa(cr,1)],['Grenzwerte',`LAeq,${st.win}min ${st.laeq} dB(A)${st.lcpeak?` · LCpeak ${st.lcpeak} dB(C)`:''}${st.lafmax?` · LAFmax ${st.lafmax} dB(A)`:''}`],[],
+        ['Zeit','LAeq 1s dB(A)','LCeq 1s dB(C)','LZeq 1s dB(Z)','LAFmax dB(A)','LASmax dB(A)','LCpeak dB(C)',`LAeq ${st.win}min gleitend dB(A)`,'Pult dBFS RMS','Pult Peak dBFS','Marker']];
+      R.forEach((r,i)=>{const v=leqRange(prefA,idxAt(r.t-W0+1),i+1),f=x=>x==null?'':nfa(x,1);rows.push([new Date(r.t).toLocaleString('de-DE'),f(r.a+cr),f(r.c+cr),f(r.z+cr),f(r.fm+cr),f(r.sm+cr),f(r.pc+cr),f(v),f(r.k),f(r.kp),mk.get(i)||''])});
+      download(new Blob(['\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\r\n')],{type:'text/csv'}),`schallpegel_${slug(st.meta.event||'messung')}_${new Date(sess.start).toISOString().slice(0,10)}.csv`)};
+    $('#rep',root).onclick=()=>{if(!sess||!sess.rec.length)return toast('Keine Messwerte');const S=summary(),iv=intervals(),cv=document.createElement('canvas');drawGraph(cv,true,'all',1700,620);const img=cv.toDataURL('image/png');
+      const sp=sess.spec||terzLong(),td='style="padding:4px 7px;border-bottom:1px solid #ddd"',cr=corr();let spImg='';
+      if(sp&&sp.length){const c2=document.createElement('canvas');c2.width=1700;c2.height=420;const x=c2.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1700,420);const mx=Math.ceil((Math.max(...sp.map(s=>s[1]).filter(isFinite))+5)/10)*10,mn=mx-60,bw=1600/sp.length;x.font='18px Arial';x.fillStyle='#555';
+        for(let v=mn;v<=mx;v+=10){const y=20+(mx-v)/(mx-mn)*340;x.strokeStyle='#e5e7eb';x.beginPath();x.moveTo(80,y);x.lineTo(1690,y);x.stroke();x.textAlign='right';x.fillText(v+' dB',72,y+6)}
+        sp.forEach(([f,l],i)=>{const y=20+(mx-clamp(l,mn,mx))/(mx-mn)*340;x.fillStyle='#4f74e3';x.fillRect(86+i*bw,y,bw-6,360-y);if(i%2===0){x.fillStyle='#555';x.textAlign='center';x.fillText(SPL_TERZ[i]||String(f),86+i*bw+bw/2-3,408)}});spImg=c2.toDataURL('image/png')}
+      $('#printArea').innerHTML=`<div style="font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10pt;width:182mm"><h1 style="font-size:18pt;margin:0 0 2px">Schallpegel-Messprotokoll</h1><div style="color:#666;margin-bottom:10px">${esc(st.meta.event||'Messung')} · ${dstr(S.start)} – ${tstr(S.end)} · AV Toolbox Schallpegel-Logger</div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px"><tr><td ${td}>Veranstaltung</td><td ${td}><b>${esc(st.meta.event||'–')}</b></td><td ${td}>Ort</td><td ${td}><b>${esc(st.meta.place||'–')}</b></td></tr>
+          <tr><td ${td}>Messposition</td><td ${td}><b>${esc(st.meta.pos||'–')}</b></td><td ${td}>Korrektur Messort</td><td ${td}><b>${nfa(cr,1)} dB</b> (in allen Werten enthalten)</td></tr>
+          <tr><td ${td}>Messgerät / Mikrofon</td><td ${td}><b>${esc(st.meta.device||sess.mic||'–')}</b></td><td ${td}>Kalibrierung</td><td ${td}><b>0 dBFS RMS = ${nfa(sess.cal,1)} dB SPL</b>${(()=>{const c=cals[sess.mic||'?'];return c?` (${esc(c.how)}, ${esc(dstr(c.t))})`:' (unkalibriert)'})()}</td></tr>
+          <tr><td ${td}>Verantwortlich</td><td ${td}><b>${esc(st.meta.op||'–')}</b></td><td ${td}>Grenzwerte</td><td ${td}><b>${esc((SPL_LIMITS.find(l=>l[0]===st.limit)||['','Eigene'])[1])}: LAeq,${st.win} min ≤ ${nfa(st.laeq,1)} dB(A)${st.lcpeak?`, LCpeak ≤ ${nfa(st.lcpeak,1)} dB(C)`:''}${st.lafmax?`, LAFmax ≤ ${nfa(st.lafmax,1)} dB(A)`:''}</b></td></tr></table>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:8px;text-align:center"><tr style="background:#f2f2f2"><th ${td}>Dauer</th><th ${td}>Höchster LAeq,${st.win} min</th><th ${td}>LAeq gesamt</th><th ${td}>LCeq gesamt</th><th ${td}>LAFmax</th><th ${td}>LCpeak</th></tr>
+          <tr><td ${td}>${dur(S.n)}</td><td ${td}><b>${fmt(S.maxW)} dB(A)</b><br><small>${tstr(S.maxT)}</small></td><td ${td}>${fmt(S.la)} dB(A)</td><td ${td}>${fmt(S.lc)} dB(C)</td><td ${td}>${fmt(S.fm)} dB(A)</td><td ${td}>${fmt(S.pc)} dB(C)</td></tr></table>
+        <p style="margin:4px 0 8px"><b>Ergebnis:</b> ${S.maxW>st.laeq||(st.lcpeak&&S.pc>st.lcpeak)||(st.lafmax&&S.fm>st.lafmax)?`<span style="color:#b91c1c">Grenzwert überschritten</span> – LAeq,${st.win} min ${dur(S.over)} über ${nfa(st.laeq,1)} dB(A)${st.lcpeak?`, ${S.pkOver} s LCpeak über ${st.lcpeak} dB(C)`:''}${st.lafmax?`, ${S.fmOver} s LAFmax über ${st.lafmax} dB(A)`:''}`:'<span style="color:#15803d">Grenzwerte eingehalten</span>'}</p>
+        <img src="${img}" style="width:100%;border:1px solid #ddd;border-radius:4px;margin-bottom:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:9pt;margin-bottom:8px"><tr style="background:#f2f2f2"><th ${td}>Zeitraum</th><th ${td}>LAeq dB(A)</th><th ${td}>LCeq dB(C)</th><th ${td}>LAFmax</th><th ${td}>LCpeak</th><th ${td}>Status</th></tr>${iv.map(r=>`<tr><td ${td}>${tstr(r.s)} – ${tstr(r.e)}</td><td ${td}><b>${fmt(r.la)}</b></td><td ${td}>${fmt(r.lc)}</td><td ${td}>${fmt(r.fm)}</td><td ${td}>${fmt(r.pc)}</td><td ${td}>${r.la>st.laeq||(st.lcpeak&&r.pc>st.lcpeak)||(st.lafmax&&r.fm>st.lafmax)?'überschritten':'eingehalten'}</td></tr>`).join('')}</table>
+        ${spImg?`<div style="font-weight:bold;margin:6px 0 2px">Mittleres Terzspektrum über die Messung (dB(Z))</div><img src="${spImg}" style="width:100%;border:1px solid #ddd;border-radius:4px;margin-bottom:8px">`:''}
+        ${(sess.marks||[]).length?`<div style="font-weight:bold;margin:6px 0 2px">Ereignisse</div><table style="width:100%;border-collapse:collapse;font-size:9pt">${sess.marks.map(m=>`<tr><td ${td} style="width:22mm">${tstr(m.t)}</td><td ${td}>${esc(m.text)}</td></tr>`).join('')}</table>`:''}
+        <p style="color:#777;font-size:8pt;margin-top:10px">Messung mit Browser-Software (A-/C-Bewertung nach DIN EN 61672-1 digital nachgebildet, Zeitbewertung F = 125 ms). Kein geeichtes Schallpegelmessgerät – Genauigkeit hängt von Mikrofon, Interface und Kalibrierung ab.</p>
+        <div style="display:flex;gap:30mm;margin-top:16mm;font-size:9pt;color:#555"><div style="border-top:1px solid #999;padding-top:3px;width:60mm">Ort, Datum</div><div style="border-top:1px solid #999;padding-top:3px;width:60mm">Unterschrift</div></div></div>`;
+      let ps=$('#printPage');if(!ps){ps=document.createElement('style');ps.id='printPage';document.head.appendChild(ps)}ps.textContent='@media print{@page{size:A4;margin:12mm}}';setTimeout(()=>window.print(),200)};
+    $('#fs',root).onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#meters',root).requestFullscreen?.();
+    // ---------- Einstellungen ----------
+    const syncLim=()=>{const L=SPL_LIMITS.find(l=>l[0]===st.limit);$('#limHint',root).textContent=st.limit==='din'?'DIN 15905-5: Beurteilungspegel über 30 min gleitend am lautesten Publikumsplatz, Spitzenpegel LCpeak.':st.limit.startsWith('ch')?'V-NISSG: Stundenpegel LAeq,60 min am lautesten Publikumsort, LAFmax nie über 125 dB(A); ab 96 dB(A) und mehr als 3 h Aufzeichnung Pflicht.':st.limit==='who'?'WHO-Standard: LAeq,15 min höchstens 100 dB, Pegel überwachen und aufzeichnen.':'';$('.sp-con',root).style.display=st.conOn?'':'none'};
+    root.addEventListener('input',e=>{const t=e.target;if(!t.id&&!t.name)return;
+      if(t.id==='limit'){st.limit=t.value;const L=SPL_LIMITS.find(l=>l[0]===st.limit);if(L&&L[2]){Object.assign(st,L[2]);['win','laeq','lcpeak','lafmax'].forEach(k=>$('#'+k,root).value=st[k])}}
+      if(['win','laeq','lcpeak','lafmax','warn'].includes(t.id)){st[t.id]=Math.max(0,parseFloat(t.value)||0);if(t.id==='win')st.win=Math.max(1,st.win);if(t.id!=='warn'){st.limit='own';const s=$('#limit',root);s.value='own';gsSync(s)}}
+      if(t.id==='mic'){st.mic=t.value;navigator.mediaDevices.enumerateDevices().then(ds=>{micLabel=(ds.find(d=>d.deviceId===st.mic)||{}).label||micLabel;showCal()});if(running)toast('Wirkt beim nächsten Start')}
+      if(t.id==='con'){st.con=t.value;if(running)toast('Wirkt beim nächsten Start')}if(t.id==='micCh'||t.id==='conCh'){st[t.id]=+t.value;if(running)toast('Wirkt beim nächsten Start')}
+      if(t.id==='conOn'){st.conOn=t.checked;if(running)toast('Wirkt beim nächsten Start')}if(t.id==='showCon')st.showCon=t.checked;
+      if(t.id==='corr'){st.meta.corr=parseFloat(t.value)||0}if(t.id&&t.id.startsWith('m_'))st.meta[t.id.slice(2)]=t.value;if(t.id==='calRef')st.calRef=+t.value;if(t.id==='refVal')st.refVal=+t.value;if(t.id==='ovl')st.ovl=t.value;
+      save();syncLim();renderAll()});
+    root.addEventListener('change',e=>{const n=e.target.name;if(!n)return;if(n==='calm'){st.calm=e.target.value;showCal()}if(n==='res'){st.res=+e.target.value;peakHold=null}if(n==='wt'){st.wt=e.target.value;peakHold=null}if(n==='avg'){st.avg=e.target.value;pM=pK=null;sN=0}if(n==='smode')st.smode=e.target.value;if(n==='range'){st.range=e.target.value;dirtyG=true}save()});
+    const unload=e=>{if(running){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',unload);
+    // ---------- Schleife ----------
+    let lastG=0;const loop=now=>{raf=requestAnimationFrame(loop);if(running)updSpec(now);if(now-(loop.l||0)>40){loop.l=now;drawSpec()}if(dirtyG||(running&&now-lastG>1000)){dirtyG=false;lastG=now;drawGraph($('#gr',root))}};
+    // ---------- Start ----------
+    (async()=>{showMc();syncLim();await listDevices();const cur=store.get('splCur',null);if(cur){try{const v=await SPL_DB.get(cur);if(v){sess=v;rebuild()}}catch(e){}}await loadList();renderAll()})();
+    renderAll();raf=requestAnimationFrame(loop);
+    return()=>{cancelAnimationFrame(raf);window.removeEventListener('beforeunload',unload);if(running){stop(true);persist()}}
+  }});
+
+/* ====================================================================
    Glass dropdowns (ersetzt native <select> optisch, Wert bleibt im <select>)
    ==================================================================== */
 const GS_CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -3701,7 +4036,7 @@ function renderDashboard(){
     <div class="toolbar"><div class="search">${ICON.search}<input id="q" type="text" placeholder="Werkzeug suchen …" value="${esc(q)}" autocomplete="off"><kbd>/</kbd></div>
       <div class="chips">${CATS.map(([k,n])=>`<button class="chip ${k===cat?'on':''}" data-c="${k}">${n}</button>`).join('')}</div></div>
     <div id="groups"></div>
-    <footer class="foot"><span>AV Toolbox v3.0 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
+    <footer class="foot"><span>AV Toolbox v3.1 · alle Berechnungen laufen lokal im Browser</span><span>Inspiriert von den kostenlosen Tools von Here to Record / H2R Gear</span></footer>`;
   const draw=()=>{const c=store.get('cat','all'),s=$('#q').value.trim().toLowerCase();store.set('q',$('#q').value);
     const cats=c==='all'?CATS.slice(1):CATS.filter(x=>x[0]===c);
     const html=cats.map(([k,n])=>{const list=APPS.filter(a=>a.cat===k&&(!s||(a.title+' '+a.sub).toLowerCase().includes(s)));return list.length?`<div class="section-title">${n}</div><div class="tiles">${list.map(tileHtml).join('')}</div>`:''}).join('');
